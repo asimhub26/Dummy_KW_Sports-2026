@@ -907,18 +907,26 @@ function makeQrSvgDataUrl(text) {
   try {
     if (!window.QRCode) return '';
     const tmp = document.createElement('div');
+    tmp.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:240px;height:240px;background:#fff;';
+    document.body.appendChild(tmp);
     new QRCode(tmp, {
       text: text,
-      width: 120,
-      height: 120,
+      width: 240,
+      height: 240,
       colorDark: '#000000',
       colorLight: '#ffffff',
-      correctLevel: QRCode.CorrectLevel.M
+      correctLevel: QRCode.CorrectLevel.L
     });
     const canvas = tmp.querySelector('canvas');
-    if (canvas) return canvas.toDataURL('image/png');
-    const img = tmp.querySelector('img');
-    return img ? img.src : '';
+    let dataUrl = '';
+    if (canvas) {
+      dataUrl = canvas.toDataURL('image/png');
+    } else {
+      const img = tmp.querySelector('img');
+      if (img && img.src) dataUrl = img.src;
+    }
+    tmp.remove();
+    return dataUrl;
   } catch (e) {
     return '';
   }
@@ -961,7 +969,7 @@ function extractCandidatesFromRenderedTable() {
     const rawChest = get(iChest);
     const chestNo = normalizeChestDigits(rawChest);
     const name = get(iName);
-    if (!chestNo || !name || name.toLowerCase().includes('no ') || name.toLowerCase().includes('পাওয়া যায়নি')) return;
+    if (!chestNo || !name || name.toLowerCase().includes('no ') || name.toLowerCase().includes('পাওয়া যায়নি')) return;
 
     const grp = get(iGrp).toUpperCase();
     const gen = get(iGen).toUpperCase();
@@ -992,7 +1000,7 @@ async function openChestNoPrintModal(candidates, listTitle) {
   await ensureQrLib();
   const valid = (candidates || []).filter(c => c.chestNo && c.name);
   if (!valid.length) {
-    return toast('প্রিন্ট করার মতো কোনো Chest No পাওয়া যায়নি। আগে Chest No জেনারেট বা লোড করুন।', 'error');
+    return toast('প্রিন্ট করার মতো কোনো Chest No পাওয়া যায়নি। আগে Chest No জেনারেট বা লোড করুন।', 'error');
   }
 
   const old = document.getElementById('chestPrintOverlay');
@@ -1046,10 +1054,10 @@ async function openChestNoPrintModal(candidates, listTitle) {
   function buildCardHtml(c) {
     const topLine = [c.name, [c.group, c.gender, c.eventText].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     const qrPayload = [
-      'Chest No: ' + c.chestNo,
+      'Chest: ' + c.chestNo,
       'Name: ' + c.name,
       c.guardian ? 'Guardian: ' + c.guardian : '',
-      (c.group || c.gender) ? ('Category: ' + [c.group ? 'Group ' + c.group : '', c.gender].filter(Boolean).join(' ')) : '',
+      (c.group || c.gender) ? ('Cat: ' + [c.group ? 'Grp ' + c.group : '', c.gender].filter(Boolean).join(' ')) : '',
       c.cls ? 'Class: ' + c.cls : '',
       c.eventText ? 'Event: ' + c.eventText : '',
       c.school ? 'School: ' + c.school : '',
@@ -1073,7 +1081,7 @@ async function openChestNoPrintModal(candidates, listTitle) {
     countBadge.textContent = 'Selected: ' + list.length + ' Chests (' + totalPages + ' A4 Page' + (totalPages === 1 ? '' : 's') + ')';
 
     if (!list.length) {
-      previewBox.innerHTML = '<div style="text-align:center;padding:40px;color:#475569;font-weight:700;">এই ফিল্টারে কোনো Chest No পাওয়া যায়নি।</div>';
+      previewBox.innerHTML = '<div style="text-align:center;padding:40px;color:#475569;font-weight:700;">এই ফিল্টারে কোনো Chest No পাওয়া যায়নি।</div>';
       return;
     }
 
@@ -1106,16 +1114,16 @@ async function openChestNoPrintModal(candidates, listTitle) {
     }
 
     const css =
-      '@page { size: A4 landscape; margin: 6mm; }' +
+      '@page { size: A4 landscape; margin: 5mm; }' +
       '* { box-sizing: border-box; }' +
       'body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
-      '.cn-a4-page { width: 285mm; height: 198mm; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; page-break-after: always; }' +
+      '.cn-a4-page { width: 287mm; height: 200mm; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; page-break-after: always; }' +
       '.cn-a4-page:last-child { page-break-after: auto; }' +
-      '.cn-card { position: relative; border: 1.5px dashed #64748B; padding: 6mm 7mm; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; background: #fff; }' +
+      '.cn-card { position: relative; border: 1.5px dashed #64748B; padding: 4mm 5mm; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; background: #fff; }' +
       '.cn-card.cn-empty { border: 1px dashed #E2E8F0; }' +
-      '.cn-header { font-size: 13.5pt; font-weight: 800; color: #111827; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1.5px solid #CBD5E1; padding-bottom: 3mm; }' +
-      '.cn-num { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 132pt; font-weight: 900; color: #DC2626; line-height: 0.92; letter-spacing: -2px; padding-right: 14mm; user-select: none; }' +
-      '.cn-qr { position: absolute; right: 5.5mm; bottom: 5.5mm; width: 23mm; height: 23mm; border: 1px solid #CBD5E1; padding: 1mm; background: #fff; }';
+      '.cn-header { font-size: 9.5pt; font-weight: 700; color: #111827; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid #CBD5E1; padding-bottom: 1.8mm; letter-spacing: 0.1px; }' +
+      '.cn-num { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 178pt; font-weight: 900; color: #DC2626; line-height: 0.85; letter-spacing: -4px; padding-right: 12mm; user-select: none; }' +
+      '.cn-qr { position: absolute; right: 3.5mm; bottom: 3.5mm; width: 16mm; height: 16mm; border: 1px solid #94A3B8; padding: 1.2mm; background: #fff; image-rendering: pixelated; }';
 
     const w = window.open('', '_blank');
     w.document.open();
@@ -1164,27 +1172,27 @@ async function openChestNoPrintModal(candidates, listTitle) {
       width: 100%; max-width: 960px; aspect-ratio: 297 / 210;
       margin: 0 auto 18px; background: #fff;
       display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.15); padding: 10px; gap: 0;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.15); padding: 8px; gap: 0;
     }
     #chestPrintOverlay .cn-card {
-      position: relative; border: 1.5px dashed #64748B; padding: 10px 14px;
+      position: relative; border: 1.5px dashed #64748B; padding: 6px 10px;
       display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
     }
     #chestPrintOverlay .cn-card.cn-empty { border: 1px dashed #E2E8F0; }
     #chestPrintOverlay .cn-header {
-      font-size: clamp(11px, 1.4vw, 15px); font-weight: 800; color: #111827;
+      font-size: clamp(8.5px, 1vw, 11px); font-weight: 700; color: #111827;
       text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      border-bottom: 1.5px solid #CBD5E1; padding-bottom: 5px;
+      border-bottom: 1px solid #CBD5E1; padding-bottom: 3px;
     }
     #chestPrintOverlay .cn-num {
       flex: 1; display: flex; align-items: center; justify-content: center;
-      font-size: clamp(68px, 10.5vw, 130px); font-weight: 900; color: #DC2626;
-      line-height: 0.92; letter-spacing: -2px; padding-right: 54px;
+      font-size: clamp(84px, 14vw, 172px); font-weight: 900; color: #DC2626;
+      line-height: 0.85; letter-spacing: -4px; padding-right: 40px;
     }
     #chestPrintOverlay .cn-qr {
-      position: absolute; right: 10px; bottom: 10px;
-      width: clamp(54px, 6.8vw, 76px); height: clamp(54px, 6.8vw, 76px);
-      border: 1px solid #CBD5E1; padding: 2px; background: #fff;
+      position: absolute; right: 7px; bottom: 7px;
+      width: clamp(38px, 4.8vw, 52px); height: clamp(38px, 4.8vw, 52px);
+      border: 1px solid #94A3B8; padding: 2px; background: #fff; image-rendering: pixelated;
     }
   `);
 
