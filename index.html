@@ -1227,6 +1227,17 @@ function exportBar(getSpec) {
     chestBtn
   );
 }
+ const setMain = (node, title) => {
+  const m = $('#main');
+  m.replaceChildren(
+    h('div', { class: 'page-shell' },
+      h('div', { class: 'page-hero' }, h('h2', null, title)),
+      h('div', { class: 'page-sheet' }, node)
+    )
+  );
+  window.scrollTo(0, 0);
+};
+const emptyNote = t => h('div', { class: 'empty' }, t);
 
 /* ====================== login, shell, menu, router ====================== */
 let loginOpts = null;
