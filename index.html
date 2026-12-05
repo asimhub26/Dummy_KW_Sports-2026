@@ -1596,7 +1596,7 @@ async function pageDashboard() {
         h('div', { style: { marginTop: '12px' } }, h('b', null, 'Positions won (circle)')), donut(c.positions.first, c.positions.second, c.positions.third))));
     kids.push(h('h3', { class: 'sec' }, 'Zone ranking'));
     kids.push(rankTable(c.zoneScores, 'Zone'));
-    kids.push(h('h3', { class: 'sec' }, 'Top schools of the circle'));
+    kids.push(h('h3', { class: 'sec' }, 'Top 10 schools of the circle'));
     kids.push(rankTable(c.topSchools, 'School', 'Zone'));
     const person = a => h('div', { class: 'card person' }, h('div', { class: 'avatar' }, (a.name || a.designation || '?').trim().charAt(0).toUpperCase()),
       h('div', null, h('b', null, a.name || 'Name not entered yet'), h('div', null, a.designation + (a.zone ? ' · ' + zoneLabel(a.zone) : '')), a.contact ? h('small', null, a.contact) : null));
