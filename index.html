@@ -907,26 +907,36 @@ function makeQrSvgDataUrl(text) {
   try {
     if (!window.QRCode) return '';
     const tmp = document.createElement('div');
-    tmp.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:256px;height:256px;background:#fff;';
+    tmp.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:200px;height:200px;background:#fff;';
     document.body.appendChild(tmp);
     new QRCode(tmp, {
       text: text,
-      width: 256,
-      height: 256,
+      width: 200,
+      height: 200,
       colorDark: '#000000',
       colorLight: '#ffffff',
       correctLevel: QRCode.CorrectLevel.L
     });
-    const canvas = tmp.querySelector('canvas');
-    let dataUrl = '';
-    if (canvas) {
-      dataUrl = canvas.toDataURL('image/png');
+    const srcCanvas = tmp.querySelector('canvas');
+    let outUrl = '';
+    if (srcCanvas) {
+      // চারপাশে মোটা সাদা Quiet Zone যোগ করা হচ্ছে যাতে যেকোনো ক্যামেরা মুহূর্তেই QR স্ক্যান করতে পারে
+      const pad = 24;
+      const out = document.createElement('canvas');
+      out.width = srcCanvas.width + pad * 2;
+      out.height = srcCanvas.height + pad * 2;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(srcCanvas, pad, pad);
+      outUrl = out.toDataURL('image/png');
     } else {
       const img = tmp.querySelector('img');
-      if (img && img.src) dataUrl = img.src;
+      if (img && img.src) outUrl = img.src;
     }
     tmp.remove();
-    return dataUrl;
+    return outUrl;
   } catch (e) {
     return '';
   }
@@ -942,57 +952,68 @@ function normalizeChestDigits(raw) {
 
 function extractCandidatesFromRenderedTable() {
   const rows = [];
-  const table = document.querySelector('#main table.t');
-  if (!table) return rows;
+  const tables = [...document.querySelectorAll('#main table.t')];
+  if (!tables.length) return rows;
 
-  const ths = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim().toLowerCase());
-  const findCol = keys => ths.findIndex(h => keys.some(k => h === k || h.includes(k)));
+  tables.forEach(table => {
+    const ths = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim().toLowerCase());
+    const findCol = keys => ths.findIndex(h => keys.some(k => h === k || h.includes(k)));
 
-  const iChest = findCol(['chest']);
-  const iName  = findCol(['student name', 'name']);
-  const iGuard = findCol(["guardian", "father"]);
-  const iCls   = findCol(['class']);
-  const iGrp   = findCol(['group']);
-  const iGen   = findCol(['gender', 'sex']);
-  const iEv1   = findCol(['event 1', 'event1']);
-  const iEv2   = findCol(['event 2', 'event2']);
-  const iEv    = iEv1 === -1 ? findCol(['event']) : -1;
-  const iSch   = findCol(['school']);
-  const iZone  = findCol(['zone']);
-  const iBsp   = findCol(['bsp', 'student code']);
+    const iChest = findCol(['chest']);
+    const iName  = findCol(['student name', 'name']);
+    const iGuard = findCol(["guardian", "father"]);
+    const iCls   = findCol(['class']);
+    const iGrp   = findCol(['group']);
+    const iGen   = findCol(['gender', 'sex']);
+    const iEv1   = findCol(['event 1', 'event1']);
+    const iEv2   = findCol(['event 2', 'event2']);
+    const iEv    = iEv1 === -1 ? findCol(['event']) : -1;
+    const iSch   = findCol(['school']);
+    const iZone  = findCol(['zone']);
+    const iBsp   = findCol(['bsp', 'student code']);
 
-  table.querySelectorAll('tbody tr').forEach(tr => {
-    const tds = [...tr.querySelectorAll('td')];
-    if (tds.length < 3) return;
-    const get = idx => (idx >= 0 && tds[idx]) ? tds[idx].textContent.trim() : '';
+    // টেবিলের উপরের কার্ড হেডার থেকে Zone নাম খুঁজে নেওয়া (Circle List-এর জন্য)
+    let cardZone = '';
+    const prevCard = table.closest('.tw')?.previousElementSibling;
+    if (prevCard && prevCard.querySelector('b')) {
+      cardZone = prevCard.querySelector('b').textContent.trim();
+    }
 
-    const rawChest = get(iChest);
-    const chestNo = normalizeChestDigits(rawChest);
-    const name = get(iName);
-    if (!chestNo || !name || name.toLowerCase().includes('no ') || name.toLowerCase().includes('পাওয়া যায়নি')) return;
+    table.querySelectorAll('tbody tr').forEach(tr => {
+      const tds = [...tr.querySelectorAll('td')];
+      if (tds.length < 3) return;
+      const get = idx => (idx >= 0 && tds[idx]) ? tds[idx].textContent.trim() : '';
 
-    const grp = get(iGrp).toUpperCase();
-    const gen = get(iGen).toUpperCase();
-    const evList = [];
-    if (iEv1 >= 0 && get(iEv1) && get(iEv1) !== '-') evList.push(get(iEv1).toUpperCase());
-    if (iEv2 >= 0 && get(iEv2) && get(iEv2) !== '-') evList.push(get(iEv2).toUpperCase());
-    if (iEv >= 0 && get(iEv) && get(iEv) !== '-') evList.push(get(iEv).toUpperCase());
+      const rawChest = get(iChest);
+      const chestNo = normalizeChestDigits(rawChest);
+      const name = get(iName);
+      if (!chestNo || !name || name.toLowerCase().includes('no ') || name.toLowerCase().includes('পাওয়া যায়নি')) return;
 
-    rows.push({
-      chestNo,
-      name: name.toUpperCase(),
-      guardian: get(iGuard),
-      cls: get(iCls),
-      group: grp,
-      gender: gen,
-      events: evList,
-      eventText: evList.join(' & '),
-      school: get(iSch),
-      zone: get(iZone),
-      bspId: get(iBsp)
+      const grp = get(iGrp).toUpperCase();
+      const gen = get(iGen).toUpperCase();
+      const evList = [];
+      if (iEv1 >= 0 && get(iEv1) && get(iEv1) !== '-') evList.push(get(iEv1).toUpperCase());
+      if (iEv2 >= 0 && get(iEv2) && get(iEv2) !== '-') evList.push(get(iEv2).toUpperCase());
+      if (iEv >= 0 && get(iEv) && get(iEv) !== '-') evList.push(get(iEv).toUpperCase());
+
+      rows.push({
+        chestNo,
+        name: name.toUpperCase(),
+        guardian: get(iGuard),
+        cls: get(iCls),
+        group: grp,
+        gender: gen,
+        events: evList,
+        eventText: evList.join(' & '),
+        school: get(iSch),
+        zone: get(iZone) || cardZone,
+        bspId: get(iBsp)
+      });
     });
   });
 
+  // Chest No অনুসারে ছোট থেকে বড় সাজানো
+  rows.sort((a, b) => (parseInt(a.chestNo, 10) || 0) - (parseInt(b.chestNo, 10) || 0));
   return rows;
 }
 
