@@ -907,12 +907,12 @@ function makeQrSvgDataUrl(text) {
   try {
     if (!window.QRCode) return '';
     const tmp = document.createElement('div');
-    tmp.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:240px;height:240px;background:#fff;';
+    tmp.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:256px;height:256px;background:#fff;';
     document.body.appendChild(tmp);
     new QRCode(tmp, {
       text: text,
-      width: 240,
-      height: 240,
+      width: 256,
+      height: 256,
       colorDark: '#000000',
       colorLight: '#ffffff',
       correctLevel: QRCode.CorrectLevel.L
@@ -998,7 +998,28 @@ function extractCandidatesFromRenderedTable() {
 
 async function openChestNoPrintModal(candidates, listTitle) {
   await ensureQrLib();
-  const valid = (candidates || []).filter(c => c.chestNo && c.name);
+
+  // যদি মূল লিস্ট পেজে কোনো ফিল্টার চালু থাকায় কম রো দেখায়, তবে অস্থায়ীভাবে 'All' করে পুরো ডেটা নেওয়া হচ্ছে
+  let finalCandidates = candidates || [];
+  const mainSelects = [...document.querySelectorAll('#main .toolbar select')];
+  const changedSelects = [];
+  mainSelects.forEach(sel => {
+    if (sel.value !== '' && sel.options.length > 0 && sel.options[0].value === '') {
+      changedSelects.push({ sel, prev: sel.value });
+      sel.value = '';
+      sel.dispatchEvent(new Event('change'));
+    }
+  });
+  if (changedSelects.length) {
+    const fullList = extractCandidatesFromRenderedTable();
+    if (fullList.length > finalCandidates.length) finalCandidates = fullList;
+    changedSelects.forEach(item => {
+      item.sel.value = item.prev;
+      item.sel.dispatchEvent(new Event('change'));
+    });
+  }
+
+  const valid = finalCandidates.filter(c => c.chestNo && c.name);
   if (!valid.length) {
     return toast('প্রিন্ট করার মতো কোনো Chest No পাওয়া যায়নি। আগে Chest No জেনারেট বা লোড করুন।', 'error');
   }
@@ -1056,13 +1077,11 @@ async function openChestNoPrintModal(candidates, listTitle) {
     const qrPayload = [
       'Chest: ' + c.chestNo,
       'Name: ' + c.name,
-      c.guardian ? 'Guardian: ' + c.guardian : '',
-      (c.group || c.gender) ? ('Cat: ' + [c.group ? 'Grp ' + c.group : '', c.gender].filter(Boolean).join(' ')) : '',
-      c.cls ? 'Class: ' + c.cls : '',
-      c.eventText ? 'Event: ' + c.eventText : '',
-      c.school ? 'School: ' + c.school : '',
-      c.zone ? 'Zone: ' + c.zone : '',
-      c.bspId ? 'ID: ' + c.bspId : ''
+      c.guardian ? 'Gdn: ' + c.guardian : '',
+      [c.group ? 'Grp ' + c.group : '', c.gender, c.cls ? 'Cl ' + c.cls : ''].filter(Boolean).join(' '),
+      c.eventText ? 'Ev: ' + c.eventText : '',
+      c.school ? 'Sch: ' + c.school : '',
+      c.zone ? 'Zone: ' + c.zone : ''
     ].filter(Boolean).join('\n');
 
     const qrSrc = makeQrSvgDataUrl(qrPayload);
@@ -1119,11 +1138,11 @@ async function openChestNoPrintModal(candidates, listTitle) {
       'body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
       '.cn-a4-page { width: 287mm; height: 200mm; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; page-break-after: always; }' +
       '.cn-a4-page:last-child { page-break-after: auto; }' +
-      '.cn-card { position: relative; border: 1.5px dashed #64748B; padding: 4mm 5mm; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; background: #fff; }' +
+      '.cn-card { position: relative; border: 1.5px dashed #64748B; padding: 3.5mm 4.5mm; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; background: #fff; }' +
       '.cn-card.cn-empty { border: 1px dashed #E2E8F0; }' +
-      '.cn-header { font-size: 9.5pt; font-weight: 700; color: #111827; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid #CBD5E1; padding-bottom: 1.8mm; letter-spacing: 0.1px; }' +
-      '.cn-num { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 178pt; font-weight: 900; color: #DC2626; line-height: 0.85; letter-spacing: -4px; padding-right: 12mm; user-select: none; }' +
-      '.cn-qr { position: absolute; right: 3.5mm; bottom: 3.5mm; width: 16mm; height: 16mm; border: 1px solid #94A3B8; padding: 1.2mm; background: #fff; image-rendering: pixelated; }';
+      '.cn-header { font-size: 9pt; font-weight: 700; color: #111827; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid #CBD5E1; padding-bottom: 1.5mm; }' +
+      '.cn-num { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 215pt; font-weight: 900; color: #DC2626; line-height: 0.82; letter-spacing: -6px; user-select: none; }' +
+      '.cn-qr { position: absolute; right: 3.5mm; bottom: 3.5mm; width: 20mm; height: 20mm; border: 1px solid #CBD5E1; padding: 1.8mm; background: #fff; image-rendering: crisp-edges; }';
 
     const w = window.open('', '_blank');
     w.document.open();
@@ -1161,7 +1180,7 @@ async function openChestNoPrintModal(candidates, listTitle) {
     h('input', { placeholder: 'Search chest no, name, school...', oninput: e => { f.q = e.target.value; renderPreview(); } }),
     zones.length > 1 ? select([['', 'All Zones']].concat(zones.map(z => [z, z])), '', v => { f.zone = v; renderPreview(); }) : null,
     schools.length > 1 ? select([['', 'All Schools']].concat(schools.map(s => [s, s])), '', v => { f.school = v; renderPreview(); }) : null,
-    groups.length ? select([['', 'All Groups']].concat(groups.map(g => ['Group ' + g, g])).map(x => [x[1] === '' ? '' : x[1], x[0]]), '', v => { f.group = v; renderPreview(); }) : null,
+    groups.length ? select([['', 'All Groups']].concat(groups.map(g => [g, 'Group ' + g])), '', v => { f.group = v; renderPreview(); }) : null,
     genders.length ? select([['', 'All Genders']].concat(genders.map(g => [g, g])), '', v => { f.gender = v; renderPreview(); }) : null,
     events.length ? select([['', 'All Events']].concat(events.map(ev => [ev, ev])), '', v => { f.event = v; renderPreview(); }) : null,
     countBadge
@@ -1180,19 +1199,19 @@ async function openChestNoPrintModal(candidates, listTitle) {
     }
     #chestPrintOverlay .cn-card.cn-empty { border: 1px dashed #E2E8F0; }
     #chestPrintOverlay .cn-header {
-      font-size: clamp(8.5px, 1vw, 11px); font-weight: 700; color: #111827;
+      font-size: clamp(8.5px, 0.95vw, 10.5px); font-weight: 700; color: #111827;
       text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       border-bottom: 1px solid #CBD5E1; padding-bottom: 3px;
     }
     #chestPrintOverlay .cn-num {
       flex: 1; display: flex; align-items: center; justify-content: center;
-      font-size: clamp(84px, 14vw, 172px); font-weight: 900; color: #DC2626;
-      line-height: 0.85; letter-spacing: -4px; padding-right: 40px;
+      font-size: clamp(105px, 18vw, 210px); font-weight: 900; color: #DC2626;
+      line-height: 0.82; letter-spacing: -6px;
     }
     #chestPrintOverlay .cn-qr {
       position: absolute; right: 7px; bottom: 7px;
-      width: clamp(38px, 4.8vw, 52px); height: clamp(38px, 4.8vw, 52px);
-      border: 1px solid #94A3B8; padding: 2px; background: #fff; image-rendering: pixelated;
+      width: clamp(46px, 5.8vw, 62px); height: clamp(46px, 5.8vw, 62px);
+      border: 1px solid #CBD5E1; padding: 4px; background: #fff; image-rendering: crisp-edges;
     }
   `);
 
