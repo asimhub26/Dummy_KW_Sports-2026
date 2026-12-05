@@ -1093,17 +1093,15 @@ async function openChestNoPrintModal(candidates, listTitle) {
     });
   }
 
-  function buildCardHtml(c) {
+ function buildCardHtml(c) {
     const topLine = [c.name, [c.group, c.gender, c.eventText].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     const qrPayload = [
       'Chest: ' + c.chestNo,
-      'Name: ' + c.name,
-      c.guardian ? 'Gdn: ' + c.guardian : '',
-      [c.group ? 'Grp ' + c.group : '', c.gender, c.cls ? 'Cl ' + c.cls : ''].filter(Boolean).join(' '),
-      c.eventText ? 'Ev: ' + c.eventText : '',
-      c.school ? 'Sch: ' + c.school : '',
-      c.zone ? 'Zone: ' + c.zone : ''
-    ].filter(Boolean).join('\n');
+      c.name,
+      [c.group, c.gender].filter(Boolean).join(' '),
+      c.eventText,
+      c.school
+    ].filter(Boolean).join(' | ');
 
     const qrSrc = makeQrSvgDataUrl(qrPayload);
     return (
@@ -1162,8 +1160,8 @@ async function openChestNoPrintModal(candidates, listTitle) {
       '.cn-card { position: relative; border: 1.5px dashed #64748B; padding: 3.5mm 4.5mm; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; background: #fff; }' +
       '.cn-card.cn-empty { border: 1px dashed #E2E8F0; }' +
       '.cn-header { font-size: 9pt; font-weight: 700; color: #111827; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid #CBD5E1; padding-bottom: 1.5mm; }' +
-      '.cn-num { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 215pt; font-weight: 900; color: #DC2626; line-height: 0.82; letter-spacing: -6px; user-select: none; }' +
-      '.cn-qr { position: absolute; right: 3.5mm; bottom: 3.5mm; width: 20mm; height: 20mm; border: 1px solid #CBD5E1; padding: 1.8mm; background: #fff; image-rendering: crisp-edges; }';
+      '.cn-num { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 210pt; font-weight: 900; color: #DC2626; line-height: 0.82; letter-spacing: -6px; user-select: none; }' +
+      '.cn-qr { position: absolute; right: 3.5mm; bottom: 3.5mm; width: 26mm; height: 26mm; border: 1px solid #CBD5E1; padding: 1.5mm; background: #fff; image-rendering: pixelated; }';
 
     const w = window.open('', '_blank');
     w.document.open();
@@ -1231,8 +1229,8 @@ async function openChestNoPrintModal(candidates, listTitle) {
     }
     #chestPrintOverlay .cn-qr {
       position: absolute; right: 7px; bottom: 7px;
-      width: clamp(46px, 5.8vw, 62px); height: clamp(46px, 5.8vw, 62px);
-      border: 1px solid #CBD5E1; padding: 4px; background: #fff; image-rendering: crisp-edges;
+      width: clamp(64px, 7.8vw, 82px); height: clamp(64px, 7.8vw, 82px);
+      border: 1px solid #CBD5E1; padding: 3px; background: #fff; image-rendering: pixelated;
     }
   `);
 
