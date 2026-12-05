@@ -889,13 +889,14 @@ function printModel(model) {
 
 /** Print / PDF / Excel buttons for a report. getSpec() returns the report request or null. */
 /* ====================== CHEST NO PRINT (A4 Landscape 2x2 + QR Code) ====================== */
+/* ====================== SHARP SVG VECTOR QR GENERATOR ====================== */
 let _qrLibLoading = null;
 function ensureQrLib() {
-  if (window.QRCode) return Promise.resolve();
+  if (typeof window.qrcode === 'function') return Promise.resolve();
   if (_qrLibLoading) return _qrLibLoading;
   _qrLibLoading = new Promise(resolve => {
     const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+    s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
     s.onload = resolve;
     s.onerror = resolve;
     document.head.appendChild(s);
@@ -905,38 +906,32 @@ function ensureQrLib() {
 
 function makeQrSvgDataUrl(text) {
   try {
-    if (!window.QRCode) return '';
-    const tmp = document.createElement('div');
-    tmp.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:200px;height:200px;background:#fff;';
-    document.body.appendChild(tmp);
-    new QRCode(tmp, {
-      text: text,
-      width: 200,
-      height: 200,
-      colorDark: '#000000',
-      colorLight: '#ffffff',
-      correctLevel: QRCode.CorrectLevel.L
-    });
-    const srcCanvas = tmp.querySelector('canvas');
-    let outUrl = '';
-    if (srcCanvas) {
-      // চারপাশে মোটা সাদা Quiet Zone যোগ করা হচ্ছে যাতে যেকোনো ক্যামেরা মুহূর্তেই QR স্ক্যান করতে পারে
-      const pad = 24;
-      const out = document.createElement('canvas');
-      out.width = srcCanvas.width + pad * 2;
-      out.height = srcCanvas.height + pad * 2;
-      const ctx = out.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, out.width, out.height);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(srcCanvas, pad, pad);
-      outUrl = out.toDataURL('image/png');
-    } else {
-      const img = tmp.querySelector('img');
-      if (img && img.src) outUrl = img.src;
+    if (typeof window.qrcode !== 'function') return '';
+    // Type 0 = অটো সাইজ, 'L' = লো এরর কারেকশন (সবচেয়ে বড় ও স্পষ্ট ডট)
+    const qr = window.qrcode(0, 'L');
+    qr.addData(text);
+    qr.make();
+
+    const count = qr.getModuleCount();
+    const margin = 4; // স্ট্যান্ডার্ড ৪-মডিউল সাদা Quiet Zone
+    const total = count + margin * 2;
+    let rects = '';
+
+    for (let r = 0; r < count; r++) {
+      for (let c = 0; c < count; c++) {
+        if (qr.isDark(r, c)) {
+          rects += '<rect x="' + (c + margin) + '" y="' + (r + margin) + '" width="1" height="1"/>';
+        }
+      }
     }
-    tmp.remove();
-    return outUrl;
+
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + ' ' + total + '" shape-rendering="crispEdges">' +
+      '<rect width="100%" height="100%" fill="#ffffff"/>' +
+      '<g fill="#000000">' + rects + '</g>' +
+      '</svg>';
+
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   } catch (e) {
     return '';
   }
