@@ -2597,21 +2597,7 @@ async function pageCwsnList() {
     }
   }
 
-  const filters = h('div', { class: 'toolbar' },
-    h('input', { placeholder: 'Search Name, Chest, BSP ID...', oninput: e => { f.q = e.target.value; renderTable(); } }),
-    schools.length > 1 ? select([['', 'All Schools']].concat(schools.map(sc => [sc, sc])), '', v => { f.school = v; renderTable(); }) : null,
-    select([['', 'All Groups'], ['A', 'Group A'], ['B', 'Group B']], '', v => { f.group = v; renderTable(); }),
-    select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; renderTable(); }),
-    select([['', 'All Events'], ['50M RUN', '50M RUN'], ['CRICKET BALL THROWING', 'CRICKET BALL THROWING']], '', v => { f.event = v; renderTable(); }),
-    countChip,
-    h('button', { class: 'btn small', type: 'button', onclick: () => window.print() }, '🖨️ Print List'),
-    h('button', {
-      class: 'btn small',
-      type: 'button',
-      style: { background: '#DC2626', borderColor: '#DC2626', color: '#fff', fontWeight: '700' },
-      onclick: () => openChestNoPrintModal(extractCandidatesFromRenderedTable(), 'CWSN List')
-    }, '🪪 Chest No')
-  );
+  pageCwsnList
   h('button', {
       class: 'btn small',
       type: 'button',
