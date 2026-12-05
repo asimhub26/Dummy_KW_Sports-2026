@@ -2604,7 +2604,13 @@ async function pageCwsnList() {
     select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; renderTable(); }),
     select([['', 'All Events'], ['50M RUN', '50M RUN'], ['CRICKET BALL THROWING', 'CRICKET BALL THROWING']], '', v => { f.event = v; renderTable(); }),
     countChip,
-    h('button', { class: 'btn small', type: 'button', onclick: () => window.print() }, '🖨️ Print List')
+    h('button', { class: 'btn small', type: 'button', onclick: () => window.print() }, '🖨️ Print List'),
+    h('button', {
+      class: 'btn small',
+      type: 'button',
+      style: { background: '#DC2626', borderColor: '#DC2626', color: '#fff', fontWeight: '700' },
+      onclick: () => openChestNoPrintModal(extractCandidatesFromRenderedTable(), 'CWSN List')
+    }, '🪪 Chest No')
   );
  , h('button', {
       class: 'btn small',
