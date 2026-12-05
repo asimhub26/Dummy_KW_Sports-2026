@@ -1227,7 +1227,7 @@ function exportBar(getSpec) {
     chestBtn
   );
 }
- const setMain = (node, title) => {
+const setMain = (node, title) => {
   const m = $('#main');
   m.replaceChildren(
     h('div', { class: 'page-shell' },
@@ -1235,9 +1235,19 @@ function exportBar(getSpec) {
       h('div', { class: 'page-sheet' }, node)
     )
   );
+  if (/list/i.test(String(title || '')) && !/create list/i.test(String(title || ''))) {
+    const bar = m.querySelector('.exportbar') || m.querySelector('.toolbar');
+    if (bar && !bar.querySelector('.chest-no-trigger')) {
+      bar.appendChild(h('button', {
+        class: 'btn small chest-no-trigger',
+        type: 'button',
+        style: { background: '#DC2626', borderColor: '#DC2626', color: '#fff', fontWeight: '700' },
+        onclick: () => openChestNoPrintModal(extractCandidatesFromRenderedTable(), title)
+      }, '🪪 Chest No'));
+    }
+  }
   window.scrollTo(0, 0);
 };
-const emptyNote = t => h('div', { class: 'empty' }, t);
 
 /* ====================== login, shell, menu, router ====================== */
 let loginOpts = null;
