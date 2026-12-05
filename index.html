@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dummy Khanakul West Circle Annual Sports - 2026</title>
+<title> Dummy Khanakul West Circle Annual Sports - 2026</title>
 <style>
 :root{--green:#1F6B4A;--dark:#0F3D2B;--gold:#E8A317;--ink:#14201A;--muted:#4B5A52;--bg:#F3F6F2;--card:#fff;--line:#DDE5DF;--red:#B3261E;--soft:#EAF3EE}
 *{box-sizing:border-box}
@@ -442,23 +442,126 @@ const MUTATION_APIS = new Set([
   'apiUpdateAdminInfo', 'apiUpdateVenueInfo'
 ]);
 
-function clearClientCache() { CLIENT_CACHE.clear(); }
+const FAST_CACHE_MS = 180000; // ৩ মিনিট মেমোরি ক্যাশ (ইনস্ট্যান্ট লোড হবে)
+const INFLIGHT_CALLS = new Map();
+
+Object.assign(CACHE_TTL_MS, {
+  apiGetSchoolCircleCandidates: FAST_CACHE_MS,
+  apiGetCwsnInit: FAST_CACHE_MS,
+  apiGetCwsnResultForm: FAST_CACHE_MS,
+  apiGetCwsnResults: FAST_CACHE_MS,
+  apiGetReportPreview: FAST_CACHE_MS,
+  apiGetResultForm: 90000,
+  apiGetZoneResults: FAST_CACHE_MS,
+  apiGetCircleResults: FAST_CACHE_MS,
+  apiGetSubdivisionResults: FAST_CACHE_MS,
+  apiGetDistrictResults: FAST_CACHE_MS,
+  apiGetStateResults: FAST_CACHE_MS
+});
+
+['apiSaveStudentCodes', 'apiSaveCwsnStudent', 'apiDeleteCwsnStudent', 'apiSaveCwsnResults', 'apiSaveResults', 'apiZoneResultFinalSubmit']
+  .forEach(m => MUTATION_APIS.add(m));
+
+function clearClientCache() {
+  if (typeof CLIENT_CACHE !== 'undefined' && CLIENT_CACHE) CLIENT_CACHE.clear();
+  if (window._INFLIGHT_CALLS) window._INFLIGHT_CALLS.clear();
+  try {
+    Object.keys(sessionStorage).forEach(k => {
+      if (k.startsWith('sp26_c_')) sessionStorage.removeItem(k);
+    });
+  } catch (e) {}
+}
+
+function _getStoreCache(key) {
+  try {
+    const raw = sessionStorage.getItem('sp26_c_' + key);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (Date.now() < obj.exp) return obj.data;
+    sessionStorage.removeItem('sp26_c_' + key);
+  } catch (e) {}
+  return null;
+}
+
+function _setStoreCache(key, data, ttl) {
+  try {
+    sessionStorage.setItem('sp26_c_' + key, JSON.stringify({ exp: Date.now() + ttl, data }));
+  } catch (e) {}
+}
+
+function _scheduleBgPrefetch() {
+  if (window._BG_PREFETCH_DONE || !S || !S.token) return;
+  window._BG_PREFETCH_DONE = true;
+  setTimeout(() => {
+    const queue = [
+      ['apiGetCwsnInit'],
+      ['apiGetCwsnResults'],
+      ['apiGetCircleResults']
+    ];
+    if (S.profile && S.profile.zone) queue.push(['apiGetZoneResults', S.profile.zone]);
+    let idx = 0;
+    const next = () => {
+      if (idx >= queue.length || !S || !S.token) return;
+      const item = queue[idx++];
+      call(item[0], ...(item.slice(1))).catch(() => {}).finally(() => setTimeout(next, 350));
+    };
+    next();
+  }, 1200);
+}
 
 async function call(name, ...args) {
-  const ttl = CACHE_TTL_MS[name] || 0;
-  let cacheKey = '';
-  if (ttl) {
-    cacheKey = name + '|' + JSON.stringify(args);
-    const hit = CLIENT_CACHE.get(cacheKey);
-    if (hit && Date.now() < hit.exp) return hit.data;
+  if (!window._INFLIGHT_CALLS) window._INFLIGHT_CALLS = new Map();
+  if (!window._FAST_CACHE_READY && typeof CACHE_TTL_MS !== 'undefined' && typeof MUTATION_APIS !== 'undefined') {
+    window._FAST_CACHE_READY = true;
+    const fastMs = 240000; // ৪ মিনিট ক্যাশ
+    Object.assign(CACHE_TTL_MS, {
+      apiGetSchoolCircleCandidates: fastMs,
+      apiGetCwsnInit: fastMs,
+      apiGetCwsnResultForm: fastMs,
+      apiGetCwsnResults: fastMs,
+      apiGetReportPreview: fastMs,
+      apiGetResultForm: 120000,
+      apiGetZoneResults: fastMs,
+      apiGetCircleResults: fastMs,
+      apiGetSubdivisionResults: fastMs,
+      apiGetDistrictResults: fastMs,
+      apiGetStateResults: fastMs
+    });
+    ['apiSaveStudentCodes', 'apiSaveCwsnStudent', 'apiDeleteCwsnStudent', 'apiSaveCwsnResults', 'apiSaveResults', 'apiZoneResultFinalSubmit']
+      .forEach(m => MUTATION_APIS.add(m));
   }
-  const data = await api(name, S.token, ...args);
-  if (MUTATION_APIS.has(name)) {
-    clearClientCache();
-  } else if (ttl) {
-    CLIENT_CACHE.set(cacheKey, { exp: Date.now() + ttl, data });
+
+  const ttl = (typeof CACHE_TTL_MS !== 'undefined' && CACHE_TTL_MS[name]) || 0;
+  const isMutation = typeof MUTATION_APIS !== 'undefined' && MUTATION_APIS.has(name);
+  const cacheKey = (!isMutation && ttl) ? (name + '|' + JSON.stringify(args)) : '';
+
+  if (cacheKey) {
+    const memHit = CLIENT_CACHE.get(cacheKey);
+    if (memHit && Date.now() < memHit.exp) return memHit.data;
+
+    const storeHit = _getStoreCache(cacheKey);
+    if (storeHit !== null) {
+      CLIENT_CACHE.set(cacheKey, { exp: Date.now() + ttl, data: storeHit });
+      return storeHit;
+    }
+    if (window._INFLIGHT_CALLS.has(cacheKey)) return window._INFLIGHT_CALLS.get(cacheKey);
   }
-  return data;
+
+  const reqPromise = api(name, S.token, ...args).then(data => {
+    if (isMutation) {
+      clearClientCache();
+    } else if (cacheKey) {
+      CLIENT_CACHE.set(cacheKey, { exp: Date.now() + ttl, data });
+      _setStoreCache(cacheKey, data, ttl);
+    }
+    if (S && S.token && !isMutation) _scheduleBgPrefetch();
+    return data;
+  }).finally(() => {
+    if (cacheKey) window._INFLIGHT_CALLS.delete(cacheKey);
+  });
+
+  if (cacheKey) window._INFLIGHT_CALLS.set(cacheKey, reqPromise);
+  return reqPromise;
 }
 
 let busyCount = 0, busyTimer = null;
@@ -1376,7 +1479,7 @@ async function pageCreateList() {
           maxlength: 60,
           value: cur[i].father,
           disabled: locked,
-          placeholder: "Father's Name",
+          placeholder: "Guardian's Name",
           oninput: e => { cur[i].father = e.target.value; mark(); },
           onblur: e => {
             const val = e.target.value.trim().toUpperCase();
@@ -1458,7 +1561,7 @@ async function pageCreateList() {
       summaryEl
     );
 
-    const headers = ['Sl', 'Group', 'Gender', 'Event', 'Chest No', 'Name', "Father's Name", 'DOB', 'Class'];
+    const headers = ['Sl', 'Group', 'Gender', 'Event', 'Chest No', 'Name', "Guardian's Name", 'DOB', 'Class'];
     if (!locked) headers.push('Delete');
 
     const table = h('table', { class: 't create-tbl' },
@@ -1621,7 +1724,7 @@ async function pageZoneList(arg) {
             h('span', { class: 'chip' }, school.finalSubmitted ? 'Submitted' : 'Not submitted'), ' ',
             h('span', { class: 'chip' }, list.length + ' students'))),
           h('div', { class: 'tw' }, h('table', { class: 't' },
-            h('thead', null, h('tr', null, ['Sl No', 'Chest No', 'Name', 'DOB', "Father's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'School No'].map(x => h('th', null, x)))),
+            h('thead', null, h('tr', null, ['Sl No', 'Chest No', 'Name', 'DOB', "Guardian's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'School No'].map(x => h('th', null, x)))),
             tbody))
         );
       }).filter(Boolean));
@@ -1879,7 +1982,7 @@ async function pageCwsnCreate() {
   root.append(heroArea, formArea, cardsArea);
 
   const classes = ['CLASS PP', 'CLASS I', 'CLASS II', 'CLASS III', 'CLASS IV', 'CLASS V'];
-  const events = ['50M RUN', 'FOOTBALL THROWING'];
+  const events = ['50M RUN', 'CRICKET BALL THROWING'];
 
   const schoolSel = h('select', { class: 'cwsn-sel' },
     h('option', { value: '' }, '-- Select School --'),
@@ -2188,7 +2291,7 @@ async function pageCwsnList() {
     schools.length > 1 ? select([['', 'All Schools']].concat(schools.map(sc => [sc, sc])), '', v => { f.school = v; renderTable(); }) : null,
     select([['', 'All Groups'], ['A', 'Group A'], ['B', 'Group B']], '', v => { f.group = v; renderTable(); }),
     select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; renderTable(); }),
-    select([['', 'All Events'], ['50M RUN', '50M RUN'], ['FOOTBALL THROWING', 'FOOTBALL THROWING']], '', v => { f.event = v; renderTable(); }),
+    select([['', 'All Events'], ['50M RUN', '50M RUN'], ['CRICKET BALL THROWING', 'CRICKET BALL THROWING']], '', v => { f.event = v; renderTable(); }),
     countChip,
     h('button', { class: 'btn small', type: 'button', onclick: () => window.print() }, '🖨️ Print List')
   );
@@ -2403,7 +2506,7 @@ async function pageCwsnResult() {
     h('input', { placeholder: 'Search name, chest no or school', oninput: e => { f.q = e.target.value; fill(); } }),
     select([['', 'All Groups'], ['A', 'Group A'], ['B', 'Group B']], '', v => { f.group = v; fill(); }),
     select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; fill(); }),
-    select([['', 'All Events'], ['50M RUN', '50M RUN'], ['FOOTBALL THROWING', 'FOOTBALL THROWING']], '', v => { f.event = v; fill(); }),
+    select([['', 'All Events'], ['50M RUN', '50M RUN'], ['CRICKET BALL THROWING', 'CRICKET BALL THROWING']], '', v => { f.event = v; fill(); }),
     select([['', 'All Positions'], ['1st', '1st'], ['2nd', '2nd'], ['3rd', '3rd']], '', v => { f.pos = v; fill(); }),
     h('label', null, h('input', { type: 'checkbox', onchange: e => { f.all = e.target.checked; fill(); } }), ' show undeclared'),
     h('button', { class: 'btn small', type: 'button', onclick: () => window.print() }, '🖨️ Print Result')
@@ -3204,7 +3307,7 @@ async function pageCircleList() {
             h('div', null, h('span', { class: 'chip' }, list.length + ' students'))
           ),
           h('div', { class: 'tw' }, h('table', { class: 't' },
-            h('thead', null, h('tr', null, ['Sl No', 'Chest No', 'Name', 'DOB', "Father's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'Name of School'].map(x => h('th', null, x)))),
+            h('thead', null, h('tr', null, ['Sl No', 'Chest No', 'Name', 'DOB', "Guardian's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'Name of School'].map(x => h('th', null, x)))),
             tbody
           ))
         );
@@ -3288,7 +3391,7 @@ function pageHigherList(level, title) {
         )));
         listContainer.replaceChildren(
           h('div', { class: 'tw' }, h('table', { class: 't' },
-            h('thead', null, h('tr', null, ['Sl No', 'Chest No', 'Name', 'DOB', "Father's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'Name of School', 'Zone'].map(x => h('th', null, x)))),
+            h('thead', null, h('tr', null, ['Sl No', 'Chest No', 'Name', 'DOB', "Guardian's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'Name of School', 'Zone'].map(x => h('th', null, x)))),
             tbody
           ))
         );
@@ -3392,7 +3495,7 @@ function pageResultView(level) {
     fill();
     root.append(exportBar(() => ({ type: 'results', level, zone: zoneKey })), filters,
       h('div', { class: 'tw' }, h('table', { class: 't' }, h('thead', null, h('tr', null,
-        ['Sl', 'Group', 'Gender', 'Event', 'Position', 'Chest No', 'Name', "Father's Name", 'Class', 'School'].concat(showZone ? ['Zone'] : []).map(x => h('th', null, x)))), tbody)));
+        ['Sl', 'Group', 'Gender', 'Event', 'Position', 'Chest No', 'Name', "Guardian's Name", 'Class', 'School'].concat(showZone ? ['Zone'] : []).map(x => h('th', null, x)))), tbody)));
   };
 }
 
@@ -4892,7 +4995,7 @@ async function pageArchive() {
 
     const cols = ['Sl', 'Group', 'Gender', 'Event']
       .concat(isResult ? ['Position'] : [])
-      .concat(['Chest No', 'Name', "Father's Name", 'DOB', 'Class', 'School'])
+      .concat(['Chest No', 'Name', "Guardian's Name", 'DOB', 'Class', 'School'])
       .concat(showZoneCol ? ['Zone'] : []);
 
     let currentRows = [];
@@ -4919,13 +5022,13 @@ async function pageArchive() {
         if (f.gender && r.Gender !== f.gender) return;
         if (f.event && r.Event !== f.event) return;
         if (isResult && f.pos && r.Position !== f.pos) return;
-        if (f.q && ![r.Name, r["Father's Name"], r.School, r['School No'], r['Chest No'], r.Zone, r.Event].join(' ').toLowerCase().includes(f.q.toLowerCase())) return;
+        if (f.q && ![r.Name, r["Guardian's Name"], r.School, r['School No'], r['Chest No'], r.Zone, r.Event].join(' ').toLowerCase().includes(f.q.toLowerCase())) return;
         n++;
         const schoolDisp = (r['School No'] ? r['School No'] + ' - ' : '') + (r.School || '');
 
         const exportRow = [n, r.Group, r.Gender, r.Event];
         if (isResult) exportRow.push(r.Position);
-        exportRow.push(r['Chest No'] || '', r.Name, r["Father's Name"], r.DOB, r.Class, schoolDisp);
+        exportRow.push(r['Chest No'] || '', r.Name, r["Guardian's Name"], r.DOB, r.Class, schoolDisp);
         if (showZoneCol) exportRow.push(r.Zone);
         currentRows.push(exportRow);
 
@@ -4939,7 +5042,7 @@ async function pageArchive() {
         cells.push(
           h('td', null, r['Chest No'] ? h('span', { class: 'chest' }, r['Chest No']) : '–'),
           h('td', null, r.Name),
-          h('td', null, r["Father's Name"]),
+          h('td', null, r["Guardian's Name"]),
           h('td', null, fmtDateDisplay(r.DOB)),
           h('td', null, r.Class),
           h('td', null, schoolDisp)
@@ -5419,7 +5522,7 @@ async function pageUpdate() {
             h('span', { class: 'chip' }, 'Group ' + stu.group + ' · ' + stu.gender)
           ),
           fieldRow('Name', nameInp),
-          fieldRow("Father's Name", fatherInp),
+          fieldRow("Guardian's Name", fatherInp),
           fieldRow('Date of Birth', dobField.el, () => { dobField.setDisabled(false); dobField.focus(); }),
           fieldRow('Class', clsSel),
           h('div', { class: 'upd-field' },
