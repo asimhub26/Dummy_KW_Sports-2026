@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title> Dummy Khanakul West Circle Annual Sports - 2026</title>
+<title>Khanakul West Circle Annual Sports - 2026</title>
 <style>
 :root{--green:#1F6B4A;--dark:#0F3D2B;--gold:#E8A317;--ink:#14201A;--muted:#4B5A52;--bg:#F3F6F2;--card:#fff;--line:#DDE5DF;--red:#B3261E;--soft:#EAF3EE}
 *{box-sizing:border-box}
@@ -1090,7 +1090,7 @@ async function openChestNoPrintModal(candidates, listTitle) {
     });
   }
 
- function buildCardHtml(c) {
+function buildCardHtml(c) {
     const topLine = [c.name, [c.group, c.gender, c.eventText].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     const qrPayload = [
       'Chest: ' + c.chestNo,
@@ -1103,6 +1103,7 @@ async function openChestNoPrintModal(candidates, listTitle) {
     const qrSrc = makeQrSvgDataUrl(qrPayload);
     return (
       '<div class="cn-card">' +
+        '<div class="cn-title">KHANAKUL WEST CIRCLE SPORTS 2026</div>' +
         '<div class="cn-header" title="' + topLine.replace(/"/g, '&quot;') + '">' + topLine + '</div>' +
         '<div class="cn-num">' + c.chestNo + '</div>' +
         (qrSrc ? '<img class="cn-qr" src="' + qrSrc + '" alt="QR">' : '') +
@@ -1154,11 +1155,12 @@ async function openChestNoPrintModal(candidates, listTitle) {
       'body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
       '.cn-a4-page { width: 287mm; height: 200mm; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; page-break-after: always; }' +
       '.cn-a4-page:last-child { page-break-after: auto; }' +
-      '.cn-card { position: relative; border: 1.5px dashed #64748B; padding: 3.5mm 4.5mm; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; background: #fff; }' +
+      '.cn-card { position: relative; border: 1.5px dashed #64748B; padding: 3mm 4.5mm; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; background: #fff; }' +
       '.cn-card.cn-empty { border: 1px dashed #E2E8F0; }' +
-      '.cn-header { font-size: 9pt; font-weight: 700; color: #111827; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid #CBD5E1; padding-bottom: 1.5mm; }' +
-      '.cn-num { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 210pt; font-weight: 900; color: #DC2626; line-height: 0.82; letter-spacing: -6px; user-select: none; }' +
-      '.cn-qr { position: absolute; right: 3.5mm; bottom: 3.5mm; width: 26mm; height: 26mm; border: 1px solid #CBD5E1; padding: 1.5mm; background: #fff; image-rendering: pixelated; }';
+      '.cn-title { font-size: 9.5pt; font-weight: 900; color: #0F3D2B; text-align: center; letter-spacing: 0.5px; line-height: 1.15; margin-bottom: 0.8mm; }' +
+      '.cn-header { font-size: 8.5pt; font-weight: 700; color: #111827; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid #CBD5E1; padding-bottom: 1.5mm; }' +
+      '.cn-num { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 200pt; font-weight: 900; color: #DC2626; line-height: 0.82; letter-spacing: -6px; user-select: none; }' +
+      '.cn-qr { position: absolute; left: 3.5mm; bottom: 3.5mm; width: 32mm; height: 32mm; border: 1px solid #CBD5E1; padding: 1.5mm; background: #fff; image-rendering: pixelated; }';
 
     const w = window.open('', '_blank');
     w.document.open();
@@ -1210,23 +1212,27 @@ async function openChestNoPrintModal(candidates, listTitle) {
       box-shadow: 0 6px 20px rgba(0,0,0,0.15); padding: 8px; gap: 0;
     }
     #chestPrintOverlay .cn-card {
-      position: relative; border: 1.5px dashed #64748B; padding: 6px 10px;
+      position: relative; border: 1.5px dashed #64748B; padding: 5px 10px;
       display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
     }
     #chestPrintOverlay .cn-card.cn-empty { border: 1px dashed #E2E8F0; }
+    #chestPrintOverlay .cn-title {
+      font-size: clamp(9px, 1vw, 11.5px); font-weight: 900; color: #0F3D2B;
+      text-align: center; letter-spacing: 0.4px; line-height: 1.15; margin-bottom: 2px;
+    }
     #chestPrintOverlay .cn-header {
-      font-size: clamp(8.5px, 0.95vw, 10.5px); font-weight: 700; color: #111827;
+      font-size: clamp(8px, 0.9vw, 10px); font-weight: 700; color: #111827;
       text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       border-bottom: 1px solid #CBD5E1; padding-bottom: 3px;
     }
     #chestPrintOverlay .cn-num {
       flex: 1; display: flex; align-items: center; justify-content: center;
-      font-size: clamp(105px, 18vw, 210px); font-weight: 900; color: #DC2626;
+      font-size: clamp(100px, 17vw, 200px); font-weight: 900; color: #DC2626;
       line-height: 0.82; letter-spacing: -6px;
     }
     #chestPrintOverlay .cn-qr {
-      position: absolute; right: 7px; bottom: 7px;
-      width: clamp(64px, 7.8vw, 82px); height: clamp(64px, 7.8vw, 82px);
+      position: absolute; left: 7px; bottom: 7px;
+      width: clamp(82px, 9.5vw, 102px); height: clamp(82px, 9.5vw, 102px);
       border: 1px solid #CBD5E1; padding: 3px; background: #fff; image-rendering: pixelated;
     }
   `);
@@ -6889,6 +6895,70 @@ function launchConfetti() {
       hideStandingTrophy();
     }
   }).observe(document.body, { childList: true, subtree: true });
+})();
+ /* ====================== TOP BAR COUNTDOWN & REMOVE REFRESH ====================== */
+(function initTopBarCountdown() {
+  const targetMs = new Date('2026-12-15T08:00:00').getTime();
+
+  function applyTopBar() {
+    // Top bar খুঁজে বের করা
+    const topBar = document.querySelector('.topbar, header, .nav-top, .header-actions') ||
+                   [...document.querySelectorAll('button')].find(b => /refresh/i.test(b.textContent))?.parentElement;
+    if (!topBar) return;
+
+    // 1. Refresh বাটন রিমুভ করা
+    topBar.querySelectorAll('button, a').forEach(el => {
+      if (/refresh/i.test(el.textContent.trim())) {
+        el.remove();
+      }
+    });
+
+    // 2. কাউন্টডাউন ব্যাজ যোগ করা (যদি আগে থেকে না থাকে)
+    if (!document.getElementById('topBarEventCd')) {
+      const cdBadge = document.createElement('div');
+      cdBadge.id = 'topBarEventCd';
+      cdBadge.style.cssText = [
+        'display:inline-flex', 'align-items:center', 'gap:5px',
+        'background:#FEF2F2', 'color:#B91C1C', 'border:1px solid #FECACA',
+        'padding:4px 10px', 'border-radius:999px',
+        'font-size:clamp(11px, 2.8vw, 13px)', 'font-weight:800',
+        'white-space:nowrap', 'line-height:1.2', 'margin-left:auto'
+      ].join(';');
+
+      const update = () => {
+        const diff = targetMs - Date.now();
+        if (diff <= 0) {
+          cdBadge.textContent = '🏆 Circle Sports Started!';
+          cdBadge.style.background = '#DCFCE7';
+          cdBadge.style.color = '#15803D';
+          cdBadge.style.borderColor = '#BBF7D0';
+          return;
+        }
+        const d = Math.floor(diff / 86400000);
+        const hr = Math.floor((diff % 86400000) / 3600000);
+        const min = Math.floor((diff % 3600000) / 60000);
+        const sec = Math.floor((diff % 60000) / 1000);
+        const pad = n => String(n).padStart(2, '0');
+        // মোবাইলে ও ডেস্কটপে সমানভাবে সুন্দর দেখানোর জন্য সংক্ষিপ্ত ও স্পষ্ট টেক্সট
+        cdBadge.textContent = `⏳ Circle Sports: ${d}d ${pad(hr)}h ${pad(min)}m ${pad(sec)}s`;
+      };
+
+      update();
+      setInterval(update, 1000);
+
+      // Logout / User চি্পের ঠিক আগে বা Top bar-এর ডানদিকে বসানো
+      const logoutBtn = [...topBar.querySelectorAll('button')].find(b => /logout|exit/i.test(b.textContent));
+      if (logoutBtn) {
+        topBar.insertBefore(cdBadge, logoutBtn);
+      } else {
+        topBar.appendChild(cdBadge);
+      }
+    }
+  }
+
+  applyTopBar();
+  const obs = new MutationObserver(applyTopBar);
+  obs.observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 </body>
