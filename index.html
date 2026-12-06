@@ -2422,12 +2422,12 @@ async function pageCwsnCreate() {
   );
   const bspInp = h('input', { class: 'cwsn-inp', placeholder: 'Enter BSP ID (e.g. 14-digit ID)', maxlength: 20 });
 
-  function updateGroupBox() {
-    const g = cwsnComputeGroup(clsSel.value);
-    if (g === 'A') {
-      grpDisplay.replaceChildren(h('span', null, 'GROUP A'), h('span', { style: { fontSize: '11.5px' } }, 'PP to Class II'));
-    } else if (g === 'B') {
-      grpDisplay.replaceChildren(h('span', null, 'GROUP B'), h('span', { style: { fontSize: '11.5px' } }, 'Class III to V'));
+ function updateGroupBox() {
+    const c = String(clsSel.value || '').trim().toUpperCase();
+    if (c === 'CLASS PP' || c === 'CLASS I' || c === 'CLASS II') {
+      grpDisplay.replaceChildren(h('span', null, 'GROUP D'), h('span', { style: { fontSize: '11.5px' } }, 'PP to Class II'));
+    } else if (c === 'CLASS III' || c === 'CLASS IV' || c === 'CLASS V') {
+      grpDisplay.replaceChildren(h('span', null, 'GROUP E'), h('span', { style: { fontSize: '11.5px' } }, 'Class III to V'));
     } else {
       grpDisplay.replaceChildren(h('span', null, 'Select Class First'), h('span', { style: { fontSize: '11.5px' } }, 'Auto Group'));
     }
