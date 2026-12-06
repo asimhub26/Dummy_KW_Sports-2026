@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dummy Khanakul West Circle Annual Sports - 2026</title>
+<title>Khanakul West Circle Annual Sports - 2026</title>
 <style>
 :root{--green:#1F6B4A;--dark:#0F3D2B;--gold:#E8A317;--ink:#14201A;--muted:#4B5A52;--bg:#F3F6F2;--card:#fff;--line:#DDE5DF;--red:#B3261E;--soft:#EAF3EE}
 *{box-sizing:border-box}
@@ -888,366 +888,8 @@ function printModel(model) {
 }
 
 /** Print / PDF / Excel buttons for a report. getSpec() returns the report request or null. */
-/* ====================== CHEST NO PRINT (A4 Landscape 2x2 + QR Code) ====================== */
-/* ====================== 100% BUILT-IN OFFLINE SVG QR GENERATOR ====================== */
-/* ====================== RELIABLE HIGH-CONTRAST QR GENERATOR ====================== */
-let _qrLibLoading = null;
-function ensureQrLib() {
-  if (typeof window.qrcode === 'function') return Promise.resolve();
-  if (_qrLibLoading) return _qrLibLoading;
-  _qrLibLoading = new Promise(resolve => {
-    const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
-    s.onload = resolve;
-    s.onerror = resolve;
-    document.head.appendChild(s);
-  });
-  return _qrLibLoading;
-}
-
-function makeQrSvgDataUrl(text) {
-  try {
-    if (typeof window.qrcode !== 'function') return '';
-    const qr = window.qrcode(0, 'M');
-    qr.addData(String(text || ''));
-    qr.make();
-
-    const count = qr.getModuleCount();
-    const cell = 8; // প্রতি ডট ৮ পিক্সেল (একদম শার্প)
-    const margin = 32; // ৪ ডট সমান সাদা Quiet Zone
-    const size = count * cell + margin * 2;
-
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, size, size);
-
-    ctx.fillStyle = '#000000';
-    for (let r = 0; r < count; r++) {
-      for (let c = 0; c < count; c++) {
-        if (qr.isDark(r, c)) {
-          ctx.fillRect(margin + c * cell, margin + r * cell, cell, cell);
-        }
-      }
-    }
-    return canvas.toDataURL('image/png');
-  } catch (e) {
-    return '';
-  }
-}
-
-function normalizeChestDigits(raw) {
-  const s = String(raw || '').trim();
-  if (!s) return '';
-  const num = parseInt(s.replace(/\D/g, ''), 10);
-  if (!isNaN(num)) return String(num).slice(0, 3);
-  return s.slice(0, 3);
-}
-
-function extractCandidatesFromRenderedTable() {
-  const rows = [];
-  const tables = [...document.querySelectorAll('#main table.t')];
-  if (!tables.length) return rows;
-
-  tables.forEach(table => {
-    const ths = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim().toLowerCase());
-    const findCol = keys => ths.findIndex(h => keys.some(k => h === k || h.includes(k)));
-
-    const iChest = findCol(['chest']);
-    const iName  = findCol(['student name', 'name']);
-    const iGuard = findCol(["guardian", "father"]);
-    const iCls   = findCol(['class']);
-    const iGrp   = findCol(['group']);
-    const iGen   = findCol(['gender', 'sex']);
-    const iEv1   = findCol(['event 1', 'event1']);
-    const iEv2   = findCol(['event 2', 'event2']);
-    const iEv    = iEv1 === -1 ? findCol(['event']) : -1;
-    const iSch   = findCol(['school']);
-    const iZone  = findCol(['zone']);
-    const iBsp   = findCol(['bsp', 'student code']);
-
-    // টেবিলের উপরের কার্ড হেডার থেকে Zone নাম খুঁজে নেওয়া (Circle List-এর জন্য)
-    let cardZone = '';
-    const prevCard = table.closest('.tw')?.previousElementSibling;
-    if (prevCard && prevCard.querySelector('b')) {
-      cardZone = prevCard.querySelector('b').textContent.trim();
-    }
-
-    table.querySelectorAll('tbody tr').forEach(tr => {
-      const tds = [...tr.querySelectorAll('td')];
-      if (tds.length < 3) return;
-      const get = idx => (idx >= 0 && tds[idx]) ? tds[idx].textContent.trim() : '';
-
-      const rawChest = get(iChest);
-      const chestNo = normalizeChestDigits(rawChest);
-      const name = get(iName);
-      if (!chestNo || !name || name.toLowerCase().includes('no ') || name.toLowerCase().includes('পাওয়া যায়নি')) return;
-
-      const grp = get(iGrp).toUpperCase();
-      const gen = get(iGen).toUpperCase();
-      const evList = [];
-      if (iEv1 >= 0 && get(iEv1) && get(iEv1) !== '-') evList.push(get(iEv1).toUpperCase());
-      if (iEv2 >= 0 && get(iEv2) && get(iEv2) !== '-') evList.push(get(iEv2).toUpperCase());
-      if (iEv >= 0 && get(iEv) && get(iEv) !== '-') evList.push(get(iEv).toUpperCase());
-
-      rows.push({
-        chestNo,
-        name: name.toUpperCase(),
-        guardian: get(iGuard),
-        cls: get(iCls),
-        group: grp,
-        gender: gen,
-        events: evList,
-        eventText: evList.join(' & '),
-        school: get(iSch),
-        zone: get(iZone) || cardZone,
-        bspId: get(iBsp)
-      });
-    });
-  });
-
-  // Chest No অনুসারে ছোট থেকে বড় সাজানো
-  rows.sort((a, b) => (parseInt(a.chestNo, 10) || 0) - (parseInt(b.chestNo, 10) || 0));
-  return rows;
-}
-
-async function openChestNoPrintModal(candidates, listTitle) {
-  await ensureQrLib();
-
-  // যদি মূল লিস্ট পেজে কোনো ফিল্টার চালু থাকায় কম রো দেখায়, তবে অস্থায়ীভাবে 'All' করে পুরো ডেটা নেওয়া হচ্ছে
-  let finalCandidates = candidates || [];
-  const mainSelects = [...document.querySelectorAll('#main .toolbar select')];
-  const changedSelects = [];
-  mainSelects.forEach(sel => {
-    if (sel.value !== '' && sel.options.length > 0 && sel.options[0].value === '') {
-      changedSelects.push({ sel, prev: sel.value });
-      sel.value = '';
-      sel.dispatchEvent(new Event('change'));
-    }
-  });
-  if (changedSelects.length) {
-    const fullList = extractCandidatesFromRenderedTable();
-    if (fullList.length > finalCandidates.length) finalCandidates = fullList;
-    changedSelects.forEach(item => {
-      item.sel.value = item.prev;
-      item.sel.dispatchEvent(new Event('change'));
-    });
-  }
-
-  const valid = finalCandidates.filter(c => c.chestNo && c.name);
-  if (!valid.length) {
-    return toast('প্রিন্ট করার মতো কোনো Chest No পাওয়া যায়নি। আগে Chest No জেনারেট বা লোড করুন।', 'error');
-  }
-
-  const old = document.getElementById('chestPrintOverlay');
-  if (old) old.remove();
-
-  const overlay = h('div', {
-    id: 'chestPrintOverlay',
-    style: {
-      position: 'fixed', inset: '0', background: 'rgba(15, 23, 42, 0.72)',
-      zIndex: '99999', display: 'flex', flexDirection: 'column', padding: '14px'
-    }
-  });
-
-  const panel = h('div', {
-    style: {
-      background: '#F8FAFC', borderRadius: '14px', width: '100%', maxWidth: '1120px',
-      height: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column',
-      overflow: 'hidden', boxShadow: '0 20px 50px rgba(0,0,0,0.35)'
-    }
-  });
-
-  const f = { q: '', group: '', gender: '', event: '', school: '', zone: '' };
-  const groups   = [...new Set(valid.map(c => c.group).filter(Boolean))].sort();
-  const genders  = [...new Set(valid.map(c => c.gender).filter(Boolean))].sort();
-  const events   = [...new Set(valid.flatMap(c => c.events || []).filter(Boolean))].sort();
-  const schools  = [...new Set(valid.map(c => c.school).filter(Boolean))].sort();
-  const zones    = [...new Set(valid.map(c => c.zone).filter(Boolean))].sort();
-
-  const countBadge = h('span', {
-    style: { background: '#FEE2E2', color: '#B91C1C', fontWeight: '800', padding: '5px 12px', borderRadius: '999px', fontSize: '13px' }
-  });
-  const previewBox = h('div', {
-    style: { flex: '1', overflowY: 'auto', padding: '16px', background: '#E2E8F0' }
-  });
-
-  function getFiltered() {
-    return valid.filter(c => {
-      if (f.group && c.group !== f.group) return false;
-      if (f.gender && c.gender !== f.gender) return false;
-      if (f.event && !(c.events || []).includes(f.event)) return false;
-      if (f.school && c.school !== f.school) return false;
-      if (f.zone && c.zone !== f.zone) return false;
-      if (f.q) {
-        const hay = [c.chestNo, c.name, c.school, c.zone, c.eventText].join(' ').toLowerCase();
-        if (!hay.includes(f.q.toLowerCase())) return false;
-      }
-      return true;
-    });
-  }
-
-function buildCardHtml(c) {
-    const topLine = [c.name, [c.group, c.gender, c.eventText].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-    const qrPayload = [
-      'Chest: ' + c.chestNo,
-      c.name,
-      [c.group, c.gender].filter(Boolean).join(' '),
-      c.eventText,
-      c.school
-    ].filter(Boolean).join(' | ');
-
-    const qrSrc = makeQrSvgDataUrl(qrPayload);
-    return (
-      '<div class="cn-card">' +
-        '<div class="cn-title">KHANAKUL WEST CIRCLE SPORTS 2026</div>' +
-        '<div class="cn-header" title="' + topLine.replace(/"/g, '&quot;') + '">' + topLine + '</div>' +
-        '<div class="cn-num">' + c.chestNo + '</div>' +
-        (qrSrc ? '<img class="cn-qr" src="' + qrSrc + '" alt="QR">' : '') +
-      '</div>'
-    );
-  }
-
-  function renderPreview() {
-    const list = getFiltered();
-    const totalPages = Math.ceil(list.length / 4);
-    countBadge.textContent = 'Selected: ' + list.length + ' Chests (' + totalPages + ' A4 Page' + (totalPages === 1 ? '' : 's') + ')';
-
-    if (!list.length) {
-      previewBox.innerHTML = '<div style="text-align:center;padding:40px;color:#475569;font-weight:700;">এই ফিল্টারে কোনো Chest No পাওয়া যায়নি।</div>';
-      return;
-    }
-
-    let pagesHtml = '';
-    for (let i = 0; i < list.length; i += 4) {
-      const chunk = list.slice(i, i + 4);
-      let cards = chunk.map(buildCardHtml).join('');
-      while (chunk.length < 4) {
-        cards += '<div class="cn-card cn-empty"></div>';
-        chunk.push(null);
-      }
-      pagesHtml += '<div class="cn-a4-page">' + cards + '</div>';
-    }
-    previewBox.innerHTML = pagesHtml;
-  }
-
-  function printAllSheets() {
-    const list = getFiltered();
-    if (!list.length) return toast('প্রিন্ট করার মতো কোনো Chest No নেই।', 'error');
-
-    let pagesHtml = '';
-    for (let i = 0; i < list.length; i += 4) {
-      const chunk = list.slice(i, i + 4);
-      let cards = chunk.map(buildCardHtml).join('');
-      while (chunk.length < 4) {
-        cards += '<div class="cn-card cn-empty"></div>';
-        chunk.push(null);
-      }
-      pagesHtml += '<div class="cn-a4-page">' + cards + '</div>';
-    }
-
-    const css =
-      '@page { size: A4 landscape; margin: 5mm; }' +
-      '* { box-sizing: border-box; }' +
-      'body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
-      '.cn-a4-page { width: 287mm; height: 200mm; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; page-break-after: always; }' +
-      '.cn-a4-page:last-child { page-break-after: auto; }' +
-      '.cn-card { position: relative; border: 1.5px dashed #64748B; padding: 3mm 4.5mm; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; background: #fff; }' +
-      '.cn-card.cn-empty { border: 1px dashed #E2E8F0; }' +
-      '.cn-title { font-size: 9.5pt; font-weight: 900; color: #0F3D2B; text-align: center; letter-spacing: 0.5px; line-height: 1.15; margin-bottom: 0.8mm; }' +
-      '.cn-header { font-size: 8.5pt; font-weight: 700; color: #111827; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid #CBD5E1; padding-bottom: 1.5mm; }' +
-      '.cn-num { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 200pt; font-weight: 900; color: #DC2626; line-height: 0.82; letter-spacing: -6px; user-select: none; }' +
-      '.cn-qr { position: absolute; left: 3.5mm; bottom: 3.5mm; width: 32mm; height: 32mm; border: 1px solid #CBD5E1; padding: 1.5mm; background: #fff; image-rendering: pixelated; }';
-
-    const w = window.open('', '_blank');
-    w.document.open();
-    w.document.write('<!doctype html><html><head><title>Chest Numbers - ' + (listTitle || 'Print') + '</title><style>' + css + '</style></head><body>' + pagesHtml + '</body></html>');
-    w.document.close();
-    w.focus();
-    setTimeout(() => { w.print(); }, 450);
-  }
-
-  const headBar = h('div', {
-    style: {
-      padding: '12px 16px', background: '#0F3D2B', color: '#fff',
-      display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px'
-    }
-  },
-    h('div', { style: { fontWeight: '800', fontSize: '16px' } }, '🪪 Chest Number Print (A4 Landscape — 4 per page)'),
-    h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } },
-      h('button', {
-        type: 'button', class: 'btn',
-        style: { background: '#DC2626', borderColor: '#DC2626', color: '#fff', fontWeight: '800' },
-        onclick: printAllSheets
-      }, '🖨️ Print A4 Chest Numbers'),
-      h('button', {
-        type: 'button', class: 'btn ghost',
-        style: { background: '#fff', color: '#0F172A' },
-        onclick: () => overlay.remove()
-      }, '✕ Close')
-    )
-  );
-
-  const filterBar = h('div', {
-    class: 'toolbar',
-    style: { padding: '10px 16px', background: '#fff', borderBottom: '1px solid #CBD5E1', margin: '0' }
-  },
-    h('input', { placeholder: 'Search chest no, name, school...', oninput: e => { f.q = e.target.value; renderPreview(); } }),
-    zones.length > 1 ? select([['', 'All Zones']].concat(zones.map(z => [z, z])), '', v => { f.zone = v; renderPreview(); }) : null,
-    schools.length > 1 ? select([['', 'All Schools']].concat(schools.map(s => [s, s])), '', v => { f.school = v; renderPreview(); }) : null,
-    groups.length ? select([['', 'All Groups']].concat(groups.map(g => [g, 'Group ' + g])), '', v => { f.group = v; renderPreview(); }) : null,
-    genders.length ? select([['', 'All Genders']].concat(genders.map(g => [g, g])), '', v => { f.gender = v; renderPreview(); }) : null,
-    events.length ? select([['', 'All Events']].concat(events.map(ev => [ev, ev])), '', v => { f.event = v; renderPreview(); }) : null,
-    countBadge
-  );
-
-  const previewStyle = h('style', null, `
-    #chestPrintOverlay .cn-a4-page {
-      width: 100%; max-width: 960px; aspect-ratio: 297 / 210;
-      margin: 0 auto 18px; background: #fff;
-      display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.15); padding: 8px; gap: 0;
-    }
-    #chestPrintOverlay .cn-card {
-      position: relative; border: 1.5px dashed #64748B; padding: 5px 10px;
-      display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
-    }
-    #chestPrintOverlay .cn-card.cn-empty { border: 1px dashed #E2E8F0; }
-    #chestPrintOverlay .cn-title {
-      font-size: clamp(9px, 1vw, 11.5px); font-weight: 900; color: #0F3D2B;
-      text-align: center; letter-spacing: 0.4px; line-height: 1.15; margin-bottom: 2px;
-    }
-    #chestPrintOverlay .cn-header {
-      font-size: clamp(8px, 0.9vw, 10px); font-weight: 700; color: #111827;
-      text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      border-bottom: 1px solid #CBD5E1; padding-bottom: 3px;
-    }
-    #chestPrintOverlay .cn-num {
-      flex: 1; display: flex; align-items: center; justify-content: center;
-      font-size: clamp(100px, 17vw, 200px); font-weight: 900; color: #DC2626;
-      line-height: 0.82; letter-spacing: -6px;
-    }
-    #chestPrintOverlay .cn-qr {
-      position: absolute; left: 7px; bottom: 7px;
-      width: clamp(82px, 9.5vw, 102px); height: clamp(82px, 9.5vw, 102px);
-      border: 1px solid #CBD5E1; padding: 3px; background: #fff; image-rendering: pixelated;
-    }
-  `);
-
-  renderPreview();
-  panel.append(previewStyle, headBar, filterBar, previewBox);
-  overlay.append(panel);
-  document.body.appendChild(overlay);
-}
-
 function exportBar(getSpec) {
   if (S.profile && S.profile.role === 'User') return null;
-  const specSample = typeof getSpec === 'function' ? getSpec() : null;
-  const isListPage = specSample && specSample.type === 'list';
-
   const mk = (label, fn, customClass) => {
     const b = h('button', { class: 'btn ghost ' + (customClass || ''), type: 'button' }, label);
     b.addEventListener('click', async () => {
@@ -1257,68 +899,23 @@ function exportBar(getSpec) {
     });
     return b;
   };
-
-  const chestBtn = isListPage ? h('button', {
-    class: 'btn',
-    type: 'button',
-    style: { background: '#DC2626', borderColor: '#DC2626', color: '#fff', fontWeight: '700' },
-    onclick: () => {
-      const list = extractCandidatesFromRenderedTable();
-      const titleEl = document.querySelector('.page-hero h2');
-      openChestNoPrintModal(list, titleEl ? titleEl.textContent : 'List');
-    }
-  }, '🪪 Chest No') : null;
-
   return h('div', { class: 'exportbar' },
     mk('Print', async spec => { printModel(await call('apiGetReportPreview', spec)); }),
     mk('PDF', async spec => { toast('Preparing the PDF. It takes a few seconds.'); downloadB64(await call('apiExportReport', spec, 'pdf')); }, 'btn-pdf'),
-    mk('Excel', async spec => { toast('Preparing the Excel file. It takes a few seconds.'); downloadB64(await call('apiExportReport', spec, 'xlsx')); }, 'btn-excel'),
-    chestBtn
-  );
+    mk('Excel', async spec => { toast('Preparing the Excel file. It takes a few seconds.'); downloadB64(await call('apiExportReport', spec, 'xlsx')); }, 'btn-excel'));
 }
- function emptyNote(msg) {
-  return h('div', {
-    style: {
-      padding: '22px 16px',
-      textAlign: 'center',
-      color: '#64748B',
-      fontWeight: '700',
-      fontSize: '14px',
-      background: '#F8FAFC',
-      border: '1px dashed #CBD5E1',
-      borderRadius: '10px',
-      margin: '8px 0'
-    }
-  }, msg || 'No data found.');
-}
+
 const setMain = (node, title) => {
   const m = $('#main');
-  if (m._chestObs) { m._chestObs.disconnect(); m._chestObs = null; }
   m.replaceChildren(
     h('div', { class: 'page-shell' },
       h('div', { class: 'page-hero' }, h('h2', null, title)),
       h('div', { class: 'page-sheet' }, node)
     )
   );
-  if (/list/i.test(String(title || '')) && !/create list/i.test(String(title || ''))) {
-    const ensureBtn = () => {
-      const bar = m.querySelector('.exportbar') || m.querySelector('.toolbar');
-      if (bar && !bar.querySelector('.chest-no-trigger')) {
-        bar.appendChild(h('button', {
-          class: 'btn small chest-no-trigger',
-          type: 'button',
-          style: { background: '#DC2626', borderColor: '#DC2626', color: '#fff', fontWeight: '700' },
-          onclick: () => openChestNoPrintModal(extractCandidatesFromRenderedTable(), title)
-        }, '🪪 Chest No'));
-      }
-    };
-    ensureBtn();
-    const obs = new MutationObserver(() => ensureBtn());
-    obs.observe(m, { childList: true, subtree: true });
-    m._chestObs = obs;
-  }
   window.scrollTo(0, 0);
 };
+const emptyNote = t => h('div', { class: 'empty' }, t);
 
 /* ====================== login, shell, menu, router ====================== */
 let loginOpts = null;
@@ -1329,60 +926,23 @@ function loginError(msg) { const e = $('#loginErr'); e.textContent = msg || ''; 
 function markPh(sel) { sel.classList.toggle('ph', !sel.value); }
 
 function fillUsernames() {
-  const type = $('#lType').value;
-  const isPublic = type === 'Public';
-  const sa = type === 'School Admin';
-
-  // Public সিলেক্ট করলে Username এবং Password ঘর লুকানো থাকবে
-  const userSel = $('#lUserSel'), userTxt = $('#lUserTxt'), passEl = $('#lPass'), showBtn = $('#lShow');
-  if (userSel.parentElement) userSel.parentElement.style.display = isPublic ? 'none' : '';
-  if (passEl && passEl.parentElement) passEl.parentElement.style.display = isPublic ? 'none' : '';
-
-  userSel.hidden = sa || isPublic;
-  userTxt.hidden = !sa || isPublic;
-  if (showBtn) showBtn.hidden = isPublic;
-
-  if (isPublic) return;
-
-  userSel.replaceChildren(h('option', { value: '' }, 'Select username'));
-  ((loginOpts && loginOpts.usernames[type]) || []).forEach(u => userSel.appendChild(h('option', { value: u }, u)));
-  userSel.value = '';
-  markPh(userSel);
+  const type = $('#lType').value, sa = type === 'School Admin';
+  $('#lUserSel').hidden = sa; $('#lUserTxt').hidden = !sa;
+  const sel = $('#lUserSel');
+  sel.replaceChildren(h('option', { value: '' }, 'Select username'));
+  ((loginOpts && loginOpts.usernames[type]) || []).forEach(u => sel.appendChild(h('option', { value: u }, u)));
+  sel.value = ''; markPh(sel);
 }
 
 async function initLogin() {
   try {
     loginOpts = await api('apiGetLoginOptions');
     const t = $('#lType');
-    const types = Array.isArray(loginOpts.userTypes) ? [...loginOpts.userTypes] : [];
-    if (!types.includes('Public')) types.push('Public');
-    types.forEach(x => t.appendChild(h('option', { value: x }, x)));
+    loginOpts.userTypes.forEach(x => t.appendChild(h('option', { value: x }, x)));
   } catch (e) { loginError(e.message); }
-
-  $('#lType').addEventListener('change', async e => {
-    markPh(e.target);
-    fillUsernames();
-    loginError('');
-    // User Type 'Public' সিলেক্ট করা মাত্রই Username/Password ছাড়া সরাসরি Dashboard-এ ঢুকবে
-    if (e.target.value === 'Public') {
-      const btn = $('#lGo');
-      btn.disabled = true;
-      btn.textContent = 'Opening Public View…';
-      try {
-        const res = await api('apiLogin', 'Public', 'Public', '');
-        startSession(res);
-      } catch (err) {
-        loginError(err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Log in';
-      }
-    }
-  });
-
+  $('#lType').addEventListener('change', e => { markPh(e.target); fillUsernames(); loginError(''); });
   $('#lUserSel').addEventListener('change', e => markPh(e.target));
   $('#lUserTxt').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 11); });
-
   const EYE_OPEN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
   const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
   const syncEye = () => {
@@ -1393,24 +953,11 @@ async function initLogin() {
   };
   syncEye();
   $('#lShow').addEventListener('click', () => { const p = $('#lPass'); p.type = p.type === 'password' ? 'text' : 'password'; syncEye(); });
-
   $('#loginForm').addEventListener('submit', async ev => {
     ev.preventDefault(); loginError('');
-    const type = $('#lType').value;
-    if (!type) return loginError('Select user type.');
-
-    if (type === 'Public') {
-      const btn = $('#lGo'); btn.disabled = true; btn.textContent = 'Please wait…';
-      try {
-        const res = await api('apiLogin', 'Public', 'Public', '');
-        startSession(res);
-      } catch (e) { loginError(e.message); }
-      finally { btn.disabled = false; btn.textContent = 'Log in'; }
-      return;
-    }
-
-    const sa = type === 'School Admin';
+    const type = $('#lType').value, sa = type === 'School Admin';
     const user = sa ? $('#lUserTxt').value : $('#lUserSel').value, pass = $('#lPass').value;
+    if (!type) return loginError('Select user type.');
     if (sa && !/^\d{11}$/.test(user)) return loginError('Type the 11 digit number.');
     if (!sa && !user) return loginError('Select username.');
     if (!pass) return loginError('Enter password.');
@@ -1422,7 +969,6 @@ async function initLogin() {
     } catch (e) { loginError(e.message); }
     finally { btn.disabled = false; btn.textContent = 'Log in'; }
   });
-
   const saved = store.get();
   if (saved) {
     try { const r = await api('apiGetSession', saved); startSession({ token: saved, profile: r.profile, menu: r.menu }); }
@@ -1670,7 +1216,7 @@ async function pageDashboard() {
         h('div', { style: { marginTop: '12px' } }, h('b', null, 'Positions won (circle)')), donut(c.positions.first, c.positions.second, c.positions.third))));
     kids.push(h('h3', { class: 'sec' }, 'Zone ranking'));
     kids.push(rankTable(c.zoneScores, 'Zone'));
-    kids.push(h('h3', { class: 'sec' }, 'Top 10 schools of the circle'));
+    kids.push(h('h3', { class: 'sec' }, 'Top schools of the circle'));
     kids.push(rankTable(c.topSchools, 'School', 'Zone'));
     const person = a => h('div', { class: 'card person' }, h('div', { class: 'avatar' }, (a.name || a.designation || '?').trim().charAt(0).toUpperCase()),
       h('div', null, h('b', null, a.name || 'Name not entered yet'), h('div', null, a.designation + (a.zone ? ' · ' + zoneLabel(a.zone) : '')), a.contact ? h('small', null, a.contact) : null));
@@ -2414,8 +1960,8 @@ async function pageZoneList(arg) {
 
 function cwsnComputeGroup(cls) {
   const c = String(cls || '').trim().toUpperCase();
-  if (c === 'CLASS PP' || c === 'CLASS I' || c === 'CLASS II') return 'A';
-  if (c === 'CLASS III' || c === 'CLASS IV' || c === 'CLASS V') return 'B';
+  if (c === 'CLASS PP' || c === 'CLASS I' || c === 'CLASS II') return 'D';
+  if (c === 'CLASS III' || c === 'CLASS IV' || c === 'CLASS V') return 'E';
   return '-';
 }
 
@@ -2475,10 +2021,10 @@ async function pageCwsnCreate() {
 
   function updateGroupBox() {
     const g = cwsnComputeGroup(clsSel.value);
-    if (g === 'A') {
-      grpDisplay.replaceChildren(h('span', null, 'GROUP A'), h('span', { style: { fontSize: '11.5px' } }, 'PP to Class II'));
-    } else if (g === 'B') {
-      grpDisplay.replaceChildren(h('span', null, 'GROUP B'), h('span', { style: { fontSize: '11.5px' } }, 'Class III to V'));
+    if (g === 'D') {
+      grpDisplay.replaceChildren(h('span', null, 'GROUP D'), h('span', { style: { fontSize: '11.5px' } }, 'PP to Class II'));
+    } else if (g === 'E') {
+      grpDisplay.replaceChildren(h('span', null, 'GROUP E'), h('span', { style: { fontSize: '11.5px' } }, 'Class III to V'));
     } else {
       grpDisplay.replaceChildren(h('span', null, 'Select Class First'), h('span', { style: { fontSize: '11.5px' } }, 'Auto Group'));
     }
@@ -2535,7 +2081,7 @@ async function pageCwsnCreate() {
       scName = schoolSel.value;
       scNo = opt ? (opt.getAttribute('data-no') || '') : '';
       zn = opt ? (opt.getAttribute('data-zone') || '') : '';
-      if (!scName) return toast('দয়া করে স্কুল সিলেক্ট করুন।', 'error');
+      if (!scName) return toast('দয়া করে স্কুল সিলেক্ট করুন।', 'error');
     }
 
     const res = await busyTry(() => call('apiSaveCwsnStudent', {
@@ -2554,7 +2100,7 @@ async function pageCwsnCreate() {
     }));
     if (!res.ok) return toast(res.error.message, 'error');
 
-    toast(editRowNum ? 'CWSN Student তথ্য আপডেট হয়েছে।' : 'CWSN Student সফলভাবে রেজিস্টার হয়েছে।', 'ok');
+    toast(editRowNum ? 'CWSN Student তথ্য আপডেট হয়েছে।' : 'CWSN Student সফলভাবে রেজিস্টার হয়েছে।', 'ok');
     resetForm();
     const fresh = await busy(() => call('apiGetCwsnInit'));
     if (fresh) {
@@ -2568,7 +2114,7 @@ async function pageCwsnCreate() {
     if (!confirm('আপনি কি "' + st.name + '"-এর CWSN রেজিস্ট্রেশন ডিলিট করতে চান?')) return;
     const res = await busyTry(() => call('apiDeleteCwsnStudent', st.rowNum));
     if (!res.ok) return toast(res.error.message, 'error');
-    toast('ডিলিট সম্পন্ন হয়েছে।', 'ok');
+    toast('ডিলিট সম্পন্ন হয়েছে।', 'ok');
     const fresh = await busy(() => call('apiGetCwsnInit'));
     if (fresh) {
       students = fresh.students || [];
@@ -2578,8 +2124,8 @@ async function pageCwsnCreate() {
   }
 
   function renderHero() {
-    const grpA = students.filter(s => s.group === 'A').length;
-    const grpB = students.filter(s => s.group === 'B').length;
+    const grpD = students.filter(s => s.group === 'D').length;
+    const grpE = students.filter(s => s.group === 'E').length;
     heroArea.replaceChildren(
       h('div', { class: 'cwsn-hero' },
         h('div', null,
@@ -2590,8 +2136,8 @@ async function pageCwsnCreate() {
         ),
         h('div', { class: 'cwsn-badges' },
           h('span', { class: 'cwsn-badge-pill' }, 'Total: ' + students.length),
-          h('span', { class: 'cwsn-badge-pill' }, 'Group A: ' + grpA),
-          h('span', { class: 'cwsn-badge-pill' }, 'Group B: ' + grpB)
+          h('span', { class: 'cwsn-badge-pill' }, 'Group D: ' + grpD),
+          h('span', { class: 'cwsn-badge-pill' }, 'Group E: ' + grpE)
         )
       )
     );
@@ -2621,7 +2167,7 @@ async function pageCwsnCreate() {
             editRowNum ? '✏️ Edit CWSN Student Details' : '➕ Register New CWSN Student'
           ),
           h('span', { style: { fontSize: '12px', color: '#64748B', fontWeight: '600' } },
-            'PP–II: Group A | III–V: Group B'
+            'PP–II: Group D | III–V: Group E'
           )
         ),
         h('div', { class: 'cwsn-grid' }, ...fields),
@@ -2641,7 +2187,7 @@ async function pageCwsnCreate() {
     if (!students.length) {
       cardsArea.replaceChildren(
         h('div', { class: 'cwsn-form-card', style: { textAlign: 'center', color: '#64748B' } },
-          'এখনো কোনো CWSN স্টুডেন্ট রেজিস্টার করা হয়নি। উপরের ফর্ম থেকে নতুন স্টুডেন্ট যোগ করুন।'
+          'এখনো কোনো CWSN স্টুডেন্ট রেজিস্টার করা হয়নি। উপরের ফর্ম থেকে নতুন স্টুডেন্ট যোগ করুন।'
         )
       );
       return;
@@ -2734,19 +2280,21 @@ async function pageCwsnList() {
 
     countChip.textContent = 'Total: ' + rows.length;
     if (!rows.length) {
-      tbody.replaceChildren(h('tr', null, h('td', { colspan: 12 }, emptyNote('কোনো CWSN ক্যান্ডিডেট পাওয়া যায়নি।'))));
+      tbody.replaceChildren(h('tr', null, h('td', { colspan: 12 }, emptyNote('কোনো CWSN ক্যান্ডিডেট পাওয়া যায়নি।'))));
     } else {
       tbody.replaceChildren(...rows);
     }
   }
 
-  pageCwsnList
-  h('button', {
-      class: 'btn small',
-      type: 'button',
-      style: { background: '#DC2626', borderColor: '#DC2626', color: '#fff', fontWeight: '700' },
-      onclick: () => openChestNoPrintModal(extractCandidatesFromRenderedTable(), 'CWSN List')
-    }, '🪪 Chest No')
+  const filters = h('div', { class: 'toolbar' },
+    h('input', { placeholder: 'Search Name, Chest, BSP ID...', oninput: e => { f.q = e.target.value; renderTable(); } }),
+    schools.length > 1 ? select([['', 'All Schools']].concat(schools.map(sc => [sc, sc])), '', v => { f.school = v; renderTable(); }) : null,
+    select([['', 'All Groups'], ['D', 'Group D'], ['E', 'Group E']], '', v => { f.group = v; renderTable(); }),
+    select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; renderTable(); }),
+    select([['', 'All Events'], ['50M RUN', '50M RUN'], ['CRICKET BALL THROWING', 'CRICKET BALL THROWING']], '', v => { f.event = v; renderTable(); }),
+    countChip,
+    h('button', { class: 'btn small', type: 'button', onclick: () => window.print() }, '🖨️ Print List')
+  );
 
   renderTable();
   root.append(
@@ -2775,13 +2323,13 @@ async function pageCwsnResultCreate() {
   const allowedSets = form.rows.map(r => new Set(String(r.options || '').split(',').map(x => x.trim()).filter(Boolean)));
   const inputs = [];
   const rowEls = [];
-  let selectedCat = 'A|BOYS';
+  let selectedCat = 'D|BOYS';
 
   const catList = [
-    { key: 'A|BOYS', label: 'Group A · BOYS' },
-    { key: 'A|GIRLS', label: 'Group A · GIRLS' },
-    { key: 'B|BOYS', label: 'Group B · BOYS' },
-    { key: 'B|GIRLS', label: 'Group B · GIRLS' }
+    { key: 'D|BOYS', label: 'Group D · BOYS' },
+    { key: 'D|GIRLS', label: 'Group D · GIRLS' },
+    { key: 'E|BOYS', label: 'Group E · BOYS' },
+    { key: 'E|GIRLS', label: 'Group E · GIRLS' }
   ];
 
   const tabsBox = h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' } });
@@ -2801,7 +2349,7 @@ async function pageCwsnResultCreate() {
     } else {
       const dup = form.rows.findIndex((o, j) => j !== i && o.group === r.group && o.gender === r.gender && o.event === r.event && String(cur[j] || '').trim() === val);
       if (dup >= 0) {
-        err = 'Chest No ' + val + ' ইতিমধ্যেই ' + form.rows[dup].position + ' পজিশনে দেওয়া হয়েছে।';
+        err = 'Chest No ' + val + ' ইতিমধ্যেই ' + form.rows[dup].position + ' পজিশনে দেওয়া হয়েছে।';
       }
     }
     if (err) {
@@ -2886,13 +2434,13 @@ async function pageCwsnResultCreate() {
       if (idx >= 0) { orig[idx] = cur[idx]; rowEls[idx].style.background = ''; }
     });
     renderTabs();
-    toast('✅ CWSN Result সেভ হয়েছে (' + r.data.changed + ' change)।', 'ok');
+    toast('✅ CWSN Result সেভ হয়েছে (' + r.data.changed + ' change)।', 'ok');
   }
 
   renderTabs();
   renderRows();
   root.append(
-    h('div', { class: 'note ok' }, 'প্রতিটি ক্যাটাগরি (Group A/B · Boys/Girls) সিলেক্ট করে CWSN Chest No বসান এবং Save করুন।'),
+    h('div', { class: 'note ok' }, 'প্রতিটি ক্যাটাগরি (Group D/E · Boys/Girls) সিলেক্ট করে CWSN Chest No বসান এবং Save করুন।'),
     tabsBox,
     h('div', { class: 'tw' },
       h('table', { class: 't', style: { width: 'auto' } },
@@ -2948,7 +2496,7 @@ async function pageCwsnResult() {
     }).filter(Boolean);
 
     if (!rows.length) {
-      tbody.replaceChildren(h('tr', null, h('td', { colspan: 11 }, emptyNote('এখনো কোনো CWSN Result প্রকাশিত হয়নি।'))));
+      tbody.replaceChildren(h('tr', null, h('td', { colspan: 11 }, emptyNote('এখনো কোনো CWSN Result প্রকাশিত হয়নি।'))));
     } else {
       tbody.replaceChildren(...rows);
     }
@@ -2956,7 +2504,7 @@ async function pageCwsnResult() {
 
   const filters = h('div', { class: 'toolbar' },
     h('input', { placeholder: 'Search name, chest no or school', oninput: e => { f.q = e.target.value; fill(); } }),
-    select([['', 'All Groups'], ['A', 'Group A'], ['B', 'Group B']], '', v => { f.group = v; fill(); }),
+    select([['', 'All Groups'], ['D', 'Group D'], ['E', 'Group E']], '', v => { f.group = v; fill(); }),
     select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; fill(); }),
     select([['', 'All Events'], ['50M RUN', '50M RUN'], ['CRICKET BALL THROWING', 'CRICKET BALL THROWING']], '', v => { f.event = v; fill(); }),
     select([['', 'All Positions'], ['1st', '1st'], ['2nd', '2nd'], ['3rd', '3rd']], '', v => { f.pos = v; fill(); }),
@@ -3029,7 +2577,7 @@ async function pageCwsnCertificate() {
   function renderTable() {
     const list = getFiltered();
     if (!list.length) {
-      tbody.replaceChildren(h('tr', null, h('td', { colspan: 8 }, emptyNote('সার্টিফিকেটের জন্য কোনো রেকর্ড পাওয়া যায়নি।'))));
+      tbody.replaceChildren(h('tr', null, h('td', { colspan: 8 }, emptyNote('সার্টিফিকেটের জন্য কোনো রেকর্ড পাওয়া যায়নি।'))));
       return;
     }
     tbody.replaceChildren(...list.map((c, idx) =>
@@ -3897,26 +3445,19 @@ async function pageJudgement(arg) {
 }
 
 /* ====================== Results, points, Create result ====================== */
-function pageResultView(defaultLevel) {
+function pageResultView(level) {
   return async function (arg) {
     const wide = isWide();
-    let level = defaultLevel || 'zone';
-    let zoneKey = level === 'zone' ? (arg || S.viewZone || S.profile.zone || ZONES[0].key) : '';
-    const f = { q: '', school: '', group: '', gender: '', event: '', pos: '', printFilter: 'not_printed', all: false };
-
+    let zoneKey = level === 'zone' ? (arg || S.profile.zone || ZONES[0].key) : '';
+    const f = { q: '', group: '', gender: '', event: '', pos: '', all: false };
     const root = h('div');
-    const head = h('div', { class: 'toolbar' });
-    const box = h('div');
-    root.append(head, box);
-
     const titleMap = {
-      zone: 'Zone Result',
+      zone: 'Zone Result - ' + zoneLabel(zoneKey),
       circle: 'Circle Result',
       subdivision: 'Subdivision Result',
       district: 'District Result',
       state: 'State Level Result'
     };
-
     const apiMap = {
       zone: () => call('apiGetZoneResults', zoneKey),
       circle: () => call('apiGetCircleResults'),
@@ -3924,280 +3465,37 @@ function pageResultView(defaultLevel) {
       district: () => call('apiGetDistrictResults'),
       state: () => call('apiGetStateResults')
     };
-
-    setMain(root, titleMap[level] || 'Results');
-
-    let rowsData = [];
-    const picked = new Set();
-    let printedSet = new Set();
-
-    const getStorageKey = () => 'res_printed_' + level + '_' + (level === 'zone' ? zoneKey : 'all');
-    const loadPrinted = () => {
-      try {
-        const arr = JSON.parse(localStorage.getItem(getStorageKey()) || '[]');
-        printedSet = new Set(Array.isArray(arr) ? arr : []);
-      } catch (e) {
-        printedSet = new Set();
-      }
+    const showZone = level !== 'zone';
+    setMain(root, titleMap[level] || 'Result');
+    const d = await busy(apiMap[level]);
+    if (!d) return;
+    const events = [...new Set(d.rows.map(r => r.event))];
+    const tbody = h('tbody');
+    const fill = () => {
+      let n = 0;
+      tbody.replaceChildren(...d.rows.map(r => {
+        if (!f.all && !r.declared) return null;
+        if (f.group && r.group !== f.group) return null; if (f.gender && r.gender !== f.gender) return null;
+        if (f.event && r.event !== f.event) return null; if (f.pos && r.position !== f.pos) return null;
+        if (f.q && ![r.name, r.father, r.schoolName, r.schoolNo, r.chestNo, r.zoneLabel].join(' ').toLowerCase().includes(f.q.toLowerCase())) return null;
+        n++;
+        return h('tr', null, h('td', null, n), h('td', null, r.group), h('td', null, r.gender), h('td', null, r.event), h('td', null, r.position),
+          h('td', null, r.chestNo === '' ? '–' : h('span', { class: 'chest' }, r.chestNo)), h('td', null, r.found ? r.name : (r.declared ? 'Candidate not found' : '')), h('td', null, r.father), h('td', null, r.cls),
+          h('td', null, (r.schoolNo ? r.schoolNo + ' - ' : '') + r.schoolName), showZone ? h('td', null, r.zoneLabel) : null);
+      }).filter(Boolean));
+      if (!tbody.children.length) tbody.appendChild(h('tr', null, h('td', { colspan: showZone ? 11 : 10 }, emptyNote('No result to show.'))));
     };
-    const savePrinted = () => {
-      try { localStorage.setItem(getStorageKey(), JSON.stringify([...printedSet])); } catch (e) {}
-    };
-
-    // প্রতিটি রেজাল্টের ইউনিক কী (রেজাল্ট পরিবর্তন হয়ে নতুন নাম এলে অটোমেটিক Not Printed দেখাবে)
-    const resKey = r => [r.zoneLabel || zoneKey, r.group, r.gender, r.event, r.position, r.chestNo, String(r.name || '').trim().toUpperCase()].join('|');
-
-    async function load() {
-      setMain(root, level === 'zone' ? 'Zone Result - ' + zoneLabel(zoneKey) : (titleMap[level] || 'Results'));
-      const d = await busy(apiMap[level]);
-      if (!d) return;
-      rowsData = Array.isArray(d.rows) ? d.rows : [];
-      picked.clear();
-      loadPrinted();
-      draw();
-    }
-
-    function draw() {
-      const showZone = level !== 'zone';
-
-      // Certificate পেজের মতো উপরের Level ও Zone সিলেক্টর বার
-      const headItems = [];
-      if (wide) {
-        headItems.push(
-          h('label', null, 'Level'),
-          select([
-            ['zone', 'Zone'],
-            ['circle', 'Circle'],
-            ['subdivision', 'Subdivision'],
-            ['district', 'District'],
-            ['state', 'State']
-          ], level, v => {
-            level = v;
-            if (level === 'zone' && !zoneKey) zoneKey = S.viewZone || S.profile.zone || ZONES[0].key;
-            load();
-          })
-        );
-        if (level === 'zone') {
-          headItems.push(
-            h('label', null, 'Zone'),
-            select(ZONES.map(z => [z.key, z.label]), zoneKey, v => {
-              zoneKey = v;
-              S.viewZone = v;
-              load();
-            })
-          );
-        }
-      }
-      head.replaceChildren(...headItems);
-
-      const events = [...new Set(rowsData.map(r => r.event).filter(Boolean))];
-      const schools = [...new Set(rowsData.map(r => (r.schoolNo ? r.schoolNo + ' - ' : '') + (r.schoolName || '')).filter(s => s && s !== ' - '))].sort();
-
-      let visibleRows = [];
-      const tbody = h('tbody');
-      const statusChip = h('span', { class: 'chip' }, '');
-
-      const selectAllCb = h('input', {
-        type: 'checkbox',
-        onchange: e => {
-          visibleRows.forEach(r => {
-            const k = resKey(r);
-            if (e.target.checked) picked.add(k); else picked.delete(k);
-          });
-          fill();
-        }
-      });
-
-      const updateChips = () => {
-        const totalDec = rowsData.filter(r => r.declared).length;
-        const totalPrt = rowsData.filter(r => r.declared && printedSet.has(resKey(r))).length;
-        statusChip.textContent = `Selected: ${picked.size} | Printed: ${totalPrt} / ${totalDec}`;
-      };
-
-      const fill = () => {
-        let n = 0;
-        visibleRows = [];
-        tbody.replaceChildren(...rowsData.map(r => {
-          if (!f.all && !r.declared) return null;
-          const schFull = (r.schoolNo ? r.schoolNo + ' - ' : '') + (r.schoolName || '');
-          if (f.school && schFull !== f.school) return null;
-          if (f.group && r.group !== f.group) return null;
-          if (f.gender && r.gender !== f.gender) return null;
-          if (f.event && r.event !== f.event) return null;
-          if (f.pos && r.position !== f.pos) return null;
-
-          const k = resKey(r);
-          const isPrinted = printedSet.has(k);
-          if (f.printFilter === 'printed' && !isPrinted) return null;
-          if (f.printFilter === 'not_printed' && isPrinted) return null;
-
-          if (f.q && ![r.name, r.father, r.schoolName, r.schoolNo, r.chestNo, r.zoneLabel, r.event].join(' ').toLowerCase().includes(f.q.toLowerCase())) return null;
-
-          n++;
-          visibleRows.push(r);
-          const checked = picked.has(k);
-
-          return h('tr', { style: isPrinted ? { background: '#F0FDF4' } : null },
-            h('td', null, h('input', {
-              type: 'checkbox',
-              checked,
-              onchange: e => {
-                if (e.target.checked) picked.add(k); else picked.delete(k);
-                selectAllCb.checked = visibleRows.length > 0 && visibleRows.every(x => picked.has(resKey(x)));
-                updateChips();
-              }
-            })),
-            h('td', null, n),
-            h('td', null, r.group),
-            h('td', null, r.gender),
-            h('td', null, r.event),
-            h('td', null, h('b', null, r.position)),
-            h('td', null, r.chestNo === '' ? '–' : h('span', { class: 'chest' }, r.chestNo)),
-            h('td', { style: { textAlign: 'left', fontWeight: '600' } }, r.found ? r.name : (r.declared ? 'Candidate not found' : '')),
-            h('td', { style: { textAlign: 'left' } }, r.father),
-            h('td', null, r.cls),
-            h('td', { style: { textAlign: 'left' } }, schFull),
-            showZone ? h('td', null, r.zoneLabel) : null,
-            h('td', null, isPrinted
-              ? h('span', { class: 'chip', style: { background: '#DCFCE7', color: '#15803D', borderColor: '#BBF7D0' } }, 'Printed')
-              : h('span', { class: 'chip', style: { background: '#FEF3C7', color: '#B45309', borderColor: '#FDE68A' } }, 'Not printed')
-            )
-          );
-        }).filter(Boolean));
-
-        selectAllCb.checked = visibleRows.length > 0 && visibleRows.every(x => picked.has(resKey(x)));
-        updateChips();
-
-        if (!tbody.children.length) {
-          tbody.appendChild(h('tr', null, h('td', { colspan: showZone ? 13 : 12 }, emptyNote('No result found.'))));
-        }
-      };
-
-      function printResults() {
-        const list = picked.size ? rowsData.filter(r => picked.has(resKey(r))) : visibleRows;
-        if (!list.length) return toast('No result selected to print.', 'error');
-
-        list.forEach(r => { if (r.declared) printedSet.add(resKey(r)); });
-        savePrinted();
-        fill();
-
-        const heading = level === 'zone' ? ('Zone Result - ' + zoneLabel(zoneKey)) : (titleMap[level] || 'Result');
-        const trHtml = list.map((r, i) => {
-          const schFull = (r.schoolNo ? r.schoolNo + ' - ' : '') + (r.schoolName || '');
-          return '<tr>' +
-            '<td>' + (i + 1) + '</td>' +
-            '<td>' + (r.group || '') + '</td>' +
-            '<td>' + (r.gender || '') + '</td>' +
-            '<td>' + (r.event || '') + '</td>' +
-            '<td><b>' + (r.position || '') + '</b></td>' +
-            '<td><b>' + (r.chestNo || '–') + '</b></td>' +
-            '<td style="text-align:left;font-weight:700;">' + (r.found ? r.name : '') + '</td>' +
-            '<td style="text-align:left;">' + (r.father || '') + '</td>' +
-            '<td>' + (r.cls || '') + '</td>' +
-            '<td style="text-align:left;">' + schFull + '</td>' +
-            (showZone ? '<td>' + (r.zoneLabel || '') + '</td>' : '') +
-          '</tr>';
-        }).join('');
-
-        const css =
-          '@page { size: A4 landscape; margin: 8mm; }' +
-          'body { font-family: Arial, Helvetica, sans-serif; margin: 0; color: #111827; }' +
-          'h2 { text-align: center; margin: 0 0 2px; font-size: 16pt; color: #0F3D2B; }' +
-          'p { text-align: center; margin: 0 0 10px; font-size: 11pt; font-weight: 700; }' +
-          'table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }' +
-          'th, td { border: 1px solid #334155; padding: 5px 6px; text-align: center; }' +
-          'th { background: #E2E8F0; font-weight: 800; }';
-
-        const w = window.open('', '_blank');
-        w.document.open();
-        w.document.write(
-          '<!doctype html><html><head><title>' + heading + '</title><style>' + css + '</style></head><body>' +
-          '<h2>KHANAKUL WEST CIRCLE SPORTS 2026</h2>' +
-          '<p>' + heading + '</p>' +
-          '<table><thead><tr>' +
-            '<th>Sl</th><th>Group</th><th>Gender</th><th>Event</th><th>Position</th><th>Chest No</th><th>Name</th><th>Guardian\'s Name</th><th>Class</th><th>School</th>' +
-            (showZone ? '<th>Zone</th>' : '') +
-          '</tr></thead><tbody>' + trHtml + '</tbody></table>' +
-          '</body></html>'
-        );
-        w.document.close();
-        w.focus();
-        setTimeout(() => { w.print(); }, 400);
-      }
-
-      const certStyleFilters = h('div', { class: 'toolbar' },
-        select([
-          ['not_printed', 'Not printed'],
-          ['printed', 'Printed'],
-          ['all', 'All']
-        ], f.printFilter, v => { f.printFilter = v; fill(); }),
-        schools.length ? select([['', 'All schools']].concat(schools.map(s => [s, s])), f.school, v => { f.school = v; fill(); }) : null,
-        select([['', 'All groups'], ['A', 'Group A'], ['B', 'Group B'], ['C', 'Group C']], f.group, v => { f.group = v; fill(); }),
-        select([['', 'All genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], f.gender, v => { f.gender = v; fill(); }),
-        select([['', 'All events']].concat(events.map(e => [e, e])), f.event, v => { f.event = v; fill(); }),
-        select([['', 'All positions'], ['1st', '1st'], ['2nd', '2nd'], ['3rd', '3rd']], f.pos, v => { f.pos = v; fill(); }),
-        h('input', { placeholder: 'Search name, chest no or school', value: f.q, oninput: e => { f.q = e.target.value; fill(); } }),
-        h('label', null, h('input', { type: 'checkbox', checked: f.all, onchange: e => { f.all = e.target.checked; fill(); } }), ' Show events without result')
-      );
-
-      const printBar = h('div', { class: 'toolbar' },
-        h('button', {
-          class: 'btn',
-          type: 'button',
-          style: { background: '#0F3D2B', borderColor: '#0F3D2B', color: '#fff', fontWeight: '700' },
-          onclick: printResults
-        }, '🖨️ Print Selected / Visible'),
-        h('button', {
-          class: 'btn ghost small',
-          type: 'button',
-          onclick: () => {
-            visibleRows.forEach(r => { if (r.declared) printedSet.add(resKey(r)); });
-            savePrinted();
-            fill();
-            toast('Marked as Printed.', 'ok');
-          }
-        }, '✓ Mark Printed'),
-        h('button', {
-          class: 'btn ghost small',
-          type: 'button',
-          onclick: () => {
-            const list = picked.size ? [...picked] : visibleRows.map(resKey);
-            list.forEach(k => printedSet.delete(k));
-            savePrinted();
-            fill();
-            toast('Marked as Not printed.', 'ok');
-          }
-        }, '↺ Mark Not printed'),
-        statusChip
-      );
-
-      fill();
-
-      const thList = [
-        h('th', null, selectAllCb),
-        h('th', null, 'Sl'),
-        h('th', null, 'Group'),
-        h('th', null, 'Gender'),
-        h('th', null, 'Event'),
-        h('th', null, 'Position'),
-        h('th', null, 'Chest No'),
-        h('th', null, 'Name'),
-        h('th', null, "Guardian's Name"),
-        h('th', null, 'Class'),
-        h('th', null, 'School')
-      ];
-      if (showZone) thList.push(h('th', null, 'Zone'));
-      thList.push(h('th', null, 'Status'));
-
-      box.replaceChildren(
-        exportBar(() => ({ type: 'results', level, zone: zoneKey })),
-        printBar,
-        certStyleFilters,
-        h('div', { class: 'tw' }, h('table', { class: 't' }, h('thead', null, h('tr', null, thList)), tbody))
-      );
-    }
-
-    await load();
+    const filters = h('div', { class: 'toolbar' },
+      h('input', { placeholder: 'Search name, chest no or school', oninput: e => { f.q = e.target.value; fill(); } }),
+      select([['', 'All groups'], ['A', 'Group A'], ['B', 'Group B'], ['C', 'Group C']], '', v => { f.group = v; fill(); }),
+      select([['', 'All genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; fill(); }),
+      select([['', 'All events']].concat(events.map(e => [e, e])), '', v => { f.event = v; fill(); }),
+      select([['', 'All positions'], ['1st', '1st'], ['2nd', '2nd'], ['3rd', '3rd']], '', v => { f.pos = v; fill(); }),
+      h('label', null, h('input', { type: 'checkbox', onchange: e => { f.all = e.target.checked; fill(); } }), ' show events without result'));
+    fill();
+    root.append(exportBar(() => ({ type: 'results', level, zone: zoneKey })), filters,
+      h('div', { class: 'tw' }, h('table', { class: 't' }, h('thead', null, h('tr', null,
+        ['Sl', 'Group', 'Gender', 'Event', 'Position', 'Chest No', 'Name', "Guardian's Name", 'Class', 'School'].concat(showZone ? ['Zone'] : []).map(x => h('th', null, x)))), tbody)));
   };
 }
 
@@ -7211,70 +6509,6 @@ function launchConfetti() {
       hideStandingTrophy();
     }
   }).observe(document.body, { childList: true, subtree: true });
-})();
- /* ====================== TOP BAR COUNTDOWN & REMOVE REFRESH ====================== */
-(function initTopBarCountdown() {
-  const targetMs = new Date('2026-12-15T08:00:00').getTime();
-
-  function applyTopBar() {
-    // Top bar খুঁজে বের করা
-    const topBar = document.querySelector('.topbar, header, .nav-top, .header-actions') ||
-                   [...document.querySelectorAll('button')].find(b => /refresh/i.test(b.textContent))?.parentElement;
-    if (!topBar) return;
-
-    // 1. Refresh বাটন রিমুভ করা
-    topBar.querySelectorAll('button, a').forEach(el => {
-      if (/refresh/i.test(el.textContent.trim())) {
-        el.remove();
-      }
-    });
-
-    // 2. কাউন্টডাউন ব্যাজ যোগ করা (যদি আগে থেকে না থাকে)
-    if (!document.getElementById('topBarEventCd')) {
-      const cdBadge = document.createElement('div');
-      cdBadge.id = 'topBarEventCd';
-      cdBadge.style.cssText = [
-        'display:inline-flex', 'align-items:center', 'gap:5px',
-        'background:#FEF2F2', 'color:#B91C1C', 'border:1px solid #FECACA',
-        'padding:4px 10px', 'border-radius:999px',
-        'font-size:clamp(11px, 2.8vw, 13px)', 'font-weight:800',
-        'white-space:nowrap', 'line-height:1.2', 'margin-left:auto'
-      ].join(';');
-
-      const update = () => {
-        const diff = targetMs - Date.now();
-        if (diff <= 0) {
-          cdBadge.textContent = '🏆 Circle Sports Started!';
-          cdBadge.style.background = '#DCFCE7';
-          cdBadge.style.color = '#15803D';
-          cdBadge.style.borderColor = '#BBF7D0';
-          return;
-        }
-        const d = Math.floor(diff / 86400000);
-        const hr = Math.floor((diff % 86400000) / 3600000);
-        const min = Math.floor((diff % 3600000) / 60000);
-        const sec = Math.floor((diff % 60000) / 1000);
-        const pad = n => String(n).padStart(2, '0');
-        // মোবাইলে ও ডেস্কটপে সমানভাবে সুন্দর দেখানোর জন্য সংক্ষিপ্ত ও স্পষ্ট টেক্সট
-        cdBadge.textContent = `⏳ Circle Sports: ${d}d ${pad(hr)}h ${pad(min)}m ${pad(sec)}s`;
-      };
-
-      update();
-      setInterval(update, 1000);
-
-      // Logout / User চি্পের ঠিক আগে বা Top bar-এর ডানদিকে বসানো
-      const logoutBtn = [...topBar.querySelectorAll('button')].find(b => /logout|exit/i.test(b.textContent));
-      if (logoutBtn) {
-        topBar.insertBefore(cdBadge, logoutBtn);
-      } else {
-        topBar.appendChild(cdBadge);
-      }
-    }
-  }
-
-  applyTopBar();
-  const obs = new MutationObserver(applyTopBar);
-  obs.observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 </body>
