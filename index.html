@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dummy Khanakul West Circle Annual Sports - 2026</title>
+<title>Khanakul West Circle Annual Sports - 2026</title>
 <style>
 :root{--green:#1F6B4A;--dark:#0F3D2B;--gold:#E8A317;--ink:#14201A;--muted:#4B5A52;--bg:#F3F6F2;--card:#fff;--line:#DDE5DF;--red:#B3261E;--soft:#EAF3EE}
 *{box-sizing:border-box}
@@ -363,7 +363,7 @@ const confirmBox = (title, text, ok, cls) => dialog(title, h('div', null, text),
   [{ label: 'Cancel', value: false, cls: 'ghost' }, { label: ok || 'Yes', value: true, cls: cls || '' }]);
 
 // Apnar Apps Script Web App (/exec) URL-ti ekhane bosan (Deploy -> Manage deployments theke copy korun)
-const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyI7VJMHxwTwYQ7G9Zch2zJNKJdfWTjQHXdALD7Qdly6OWrFfR5pZFjjvcY3z_261Dn3Q/exec';
+const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwOaZVM6kRxGBzPc4qotoMGctLJ4LiVCSyUmLISQbpnQKg86P5EwOhUvCfsscDJS8ul/exec';
 
 function handleApiResponse(res, resolve, reject) {
   if (res && res.ok) return resolve(res.data);
@@ -1430,7 +1430,6 @@ async function initLogin() {
     catch (e) { store.set(null); }
   }
 }
-
 // Sorasori GitHub photo link dite chaile ekhane bosan; faka rakhle Admins sheet theke Secretary-r chhobi auto nebe
 const SECRETARY_PHOTO_URL = 'sis2.jpg';
 /** Converts github.com / raw.githubusercontent.com links to fast GitHub Pages URLs (works on all mobile networks). */
@@ -1468,7 +1467,7 @@ function startSession(res) {
   store.set(S.token);
   $('#login').hidden = true; $('#app').hidden = false;
   $('#whoName').textContent = String(S.profile.displayName || '').replace(/^Zone Admin of\s+/i, 'Admin, ');
-  if ($('#whoRole')) $('#whoRole').textContent = [S.profile.role, S.profile.zoneLabel, S.profile.schoolNo].filter(Boolean).join(' · ');
+  $('#whoRole').textContent = [S.profile.role, S.profile.zoneLabel, S.profile.schoolNo].filter(Boolean).join(' · ');
   renderMenu();
   go('dashboard');
 }
@@ -4214,7 +4213,7 @@ async function pageQualificationCert() {
   }
 
   function openEditModal(c) {
-     const disInp = (val) => h('input', { class: 'qc-inp', value: val || '', disabled: true });
+    const disInp = (val) => h('input', { class: 'qc-inp', value: val || '', disabled: true });
     const reqLbl = (txt) => h('label', { class: 'qc-lbl' }, txt, h('span', { class: 'qc-req' }, '*'));
 
     const toCap = e => {
@@ -4235,10 +4234,22 @@ async function pageQualificationCert() {
       class: 'qc-inp', value: (c.ps || '').toUpperCase(), placeholder: 'ENTER POLICE STATION',
       style: { textTransform: 'uppercase' }, oninput: toCap
     });
-    const distInp = h('input', {
-      class: 'qc-inp', value: (c.dist || 'HOOGHLY').toUpperCase(), placeholder: 'ENTER DISTRICT',
-      style: { textTransform: 'uppercase' }, oninput: toCap
-    });
+    const WB_DISTRICTS = [
+      'ALIPURDUAR', 'BANKURA', 'BIRBHUM', 'COOCH BEHAR', 'DAKSHIN DINAJPUR',
+      'DARJEELING', 'HOOGHLY', 'HOWRAH', 'JALPAIGURI', 'JHARGRAM',
+      'KALIMPONG', 'KOLKATA', 'MALDA', 'MURSHIDABAD', 'NADIA',
+      'NORTH 24 PARGANAS', 'PASCHIM BARDHAMAN', 'PASCHIM MEDINIPUR',
+      'PURBA BARDHAMAN', 'PURBA MEDINIPUR', 'PURULIA',
+      'SOUTH 24 PARGANAS', 'UTTAR DINAJPUR'
+    ];
+    const savedDist = (c.dist || 'HOOGHLY').trim().toUpperCase();
+    const distOptions = WB_DISTRICTS.includes(savedDist)
+      ? WB_DISTRICTS
+      : [savedDist, ...WB_DISTRICTS];
+    const distInp = h('select', { class: 'qc-inp', style: { textTransform: 'uppercase' } },
+      h('option', { value: '' }, '-- SELECT DISTRICT --'),
+      ...distOptions.map(d => h('option', { value: d, selected: d === savedDist }, d))
+    );
     const pinInp = h('input', {
       class: 'qc-inp', value: c.pin || '', placeholder: '6-digit PIN', maxlength: 6, inputmode: 'numeric',
       oninput: e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); }
@@ -8202,9 +8213,9 @@ function launchConfetti() {
       cdBadge.id = 'topBarEventCd';
       cdBadge.style.cssText = [
         'display:inline-flex', 'align-items:center', 'gap:5px',
-        'background:#FEF2F2', 'color:#B91C1C', 'border:1px solid #FECACA',
+        'background:#FEF2F2', 'color:#111827', 'border:1px solid #FECACA',
         'padding:4px 10px', 'border-radius:999px',
-        'font-size:clamp(11px, 2.4vw, 12px)', 'font-weight:400',
+        'font-size:clamp(13px, 2.3vw, 13px)', 'font-weight:500',
         'white-space:nowrap', 'line-height:1.2', 'margin-left:auto'
       ].join(';');
 
@@ -8224,7 +8235,7 @@ function launchConfetti() {
         const pad = n => String(n).padStart(2, '0');
         // মোবাইলে ও ডেস্কটপে সমানভাবে সুন্দর দেখানোর জন্য সংক্ষিপ্ত ও স্পষ্ট টেক্সট
         // মোবাইলে ও ডেস্কটপে সমানভাবে সুন্দর দেখানোর জন্য সংক্ষিপ্ত ও স্পষ্ট টেক্সট
-         cdBadge.innerHTML = `⏳ <span style="color:#DC2626;font-weight:600;">Circle Sports:</span> <span style="color:#0000FF;">${d}d ${pad(hr)}h ${pad(min)}m ${pad(sec)}s</span>`;
+        cdBadge.innerHTML = `⏳ <span style="color:#DC2626;font-weight:600;">Circle Sports:</span> <span style="color:#0000FF;">${d}d ${pad(hr)}h ${pad(min)}m ${pad(sec)}s</span>`;
       };
 
       update();
