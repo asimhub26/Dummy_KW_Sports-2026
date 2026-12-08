@@ -1468,7 +1468,7 @@ function startSession(res) {
   store.set(S.token);
   $('#login').hidden = true; $('#app').hidden = false;
   $('#whoName').textContent = String(S.profile.displayName || '').replace(/^Zone Admin of\s+/i, 'Admin, ');
-  $('#whoRole').textContent = [S.profile.role, S.profile.zoneLabel, S.profile.schoolNo].filter(Boolean).join(' · ');
+  if ($('#whoRole')) $('#whoRole').textContent = [S.profile.role, S.profile.zoneLabel, S.profile.schoolNo].filter(Boolean).join(' · ');
   renderMenu();
   go('dashboard');
 }
