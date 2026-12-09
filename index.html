@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dummy Khanakul West Circle Annual Sports - 2026</title>
+<title>Khanakul West Circle Annual Sports - 2026</title>
 <style>
 :root{--green:#1F6B4A;--dark:#0F3D2B;--gold:#E8A317;--ink:#14201A;--muted:#4B5A52;--bg:#F3F6F2;--card:#fff;--line:#DDE5DF;--red:#B3261E;--soft:#EAF3EE}
 *{box-sizing:border-box}
@@ -446,9 +446,9 @@ const FAST_CACHE_MS = 180000; // ৩ মিনিট মেমোরি ক্�
 const INFLIGHT_CALLS = new Map();
 
 Object.assign(CACHE_TTL_MS, {
-   apiGetSubdivisionListB: FAST_CACHE_MS,
-   apiGetSchoolCircleCandidates: FAST_CACHE_MS,
-   apiGetQualificationCandidates: FAST_CACHE_MS,
+ apiGetSubdivisionListB: FAST_CACHE_MS,
+  apiGetSchoolCircleCandidates: FAST_CACHE_MS,
+ apiGetQualificationCandidates: FAST_CACHE_MS,
   apiGetCwsnInit: FAST_CACHE_MS,
   apiGetCwsnResultForm: FAST_CACHE_MS,
   apiGetCwsnResults: FAST_CACHE_MS,
@@ -1432,7 +1432,7 @@ async function initLogin() {
   }
 }
 // Sorasori GitHub photo link dite chaile ekhane bosan; faka rakhle Admins sheet theke Secretary-r chhobi auto nebe
-const SECRETARY_PHOTO_URL = 'https://raw.githubusercontent.com/asimhub26/sports2026/refs/heads/main/sis2.jpg';
+const SECRETARY_PHOTO_URL = 'sis2.jpg';
 /** Converts github.com / raw.githubusercontent.com links to fast GitHub Pages URLs (works on all mobile networks). */
 function fixPhotoUrl(url) {
   const s = String(url || '').trim();
@@ -4746,7 +4746,7 @@ function pageHigherList(level, title) {
 
       fill();
 
-            const subBBtn = level === 'subdivision'
+      const subBBtn = level === 'subdivision'
         ? h('button', {
             type: 'button',
             class: 'btn',
@@ -4764,14 +4764,12 @@ function pageHigherList(level, title) {
         filters,
         listContainer
       );
-
     }
 
     draw();
   };
 }
-/* ====================== Subdivision List B (Arambagh Format: Medley Relay + All Events + CWSN) ====================== */
-/* ====================== Subdivision List B (Arambagh Format: Medley Relay + All Events + CWSN) ====================== */
+ /* ====================== Subdivision List B (Arambagh Format: Medley Relay + All Events + CWSN) ====================== */
 async function pageSubdivisionListB() {
   if (!document.getElementById('slb-ui-css')) {
     const st = document.createElement('style');
@@ -5138,6 +5136,7 @@ async function pageSubdivisionListB() {
 
   render();
 }
+
 async function pageGlance() {
   const wide = isWide();
   let level = 'zone', zoneKey = wide ? (S.viewZone || ZONES[0].key) : S.profile.zone;
@@ -8016,8 +8015,8 @@ const PAGES = {
   'cwsn.cert': pageCwsnCertificate,
   'list.circle': pageCircleList,
   'list.subdivision': pageHigherList('subdivision', 'Subdivision List'),
-    'list.subdivision.b': pageSubdivisionListB,
-'list.district': pageHigherList('district', 'District List'),
+ 'list.subdivision.b': pageSubdivisionListB,
+  'list.district': pageHigherList('district', 'District List'),
   'list.state': pageHigherList('state', 'State Level List'),
   'chest.glance': pageGlance, 'judgement': pageJudgement,
   'result.zone': pageResultView('zone'), 'result.circle': pageResultView('circle'),
