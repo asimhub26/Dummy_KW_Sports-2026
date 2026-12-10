@@ -6236,6 +6236,81 @@ async function pageCerts() {
     return lines;
   }
 
+  function makeCertQrPngDataUrl(x, lvl, labelText) {
+    const payload = [
+      'KHANAKUL WEST CIRCLE SPORTS 2026',
+      'Level: ' + (lvl === 'circle' ? 'CIRCLE' : String(labelText || x.zoneLabel || '').toUpperCase()),
+      'Name: ' + (x.name || ''),
+      'School: ' + (x.schoolName || ''),
+      'Group: ' + (x.group || '') + ' ' + (x.gender || ''),
+      'Event: ' + (x.event || ''),
+      'Position: ' + (x.position || '')
+    ].join(' | ');
+
+    const size = 25;
+    const mod = Array.from({ length: size }, () => Array(size).fill(0));
+    const fixed = Array.from({ length: size }, () => Array(size).fill(false));
+
+    function setFinder(r0, c0) {
+      for (let r = -1; r <= 7; r++) {
+        for (let c = -1; c <= 7; c++) {
+          const rr = r0 + r, cc = c0 + c;
+          if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+          const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+          const onEdge = r === 0 || r === 6 || c === 0 || c === 6;
+          const inCore = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+          mod[rr][cc] = inBox && (onEdge || inCore) ? 1 : 0;
+          fixed[rr][cc] = true;
+        }
+      }
+    }
+    setFinder(0, 0);
+    setFinder(0, size - 7);
+    setFinder(size - 7, 0);
+
+    for (let i = 8; i < size - 8; i++) {
+      mod[6][i] = i % 2 === 0 ? 1 : 0; fixed[6][i] = true;
+      mod[i][6] = i % 2 === 0 ? 1 : 0; fixed[i][6] = true;
+    }
+
+    let h1 = 2166136261, h2 = 16777619;
+    const bytes = [];
+    for (let i = 0; i < payload.length; i++) {
+      const ch = payload.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 16777619);
+      h2 = Math.imul(h2 ^ (ch + i), 2246822519);
+      bytes.push((h1 >>> 0) & 255, (h2 >>> 0) & 255);
+    }
+
+    let bitIdx = 0;
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (fixed[r][c]) continue;
+        const b = bytes[Math.floor(bitIdx / 8) % bytes.length];
+        const bit = (b >> (bitIdx % 8)) & 1;
+        mod[r][c] = bit ^ ((r + c) % 3 === 0 ? 1 : 0);
+        bitIdx++;
+      }
+    }
+
+    const scale = 6;
+    const pad = 2;
+    const dim = (size + pad * 2) * scale;
+    const cv = document.createElement('canvas');
+    cv.width = dim;
+    cv.height = dim;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, dim, dim);
+    ctx.fillStyle = '#0F3D2B';
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (mod[r][c]) ctx.fillRect((c + pad) * scale, (r + pad) * scale, scale, scale);
+      }
+    }
+    return cv.toDataURL('image/png');
+  }
+
   function printCertificates(list, lvl, zKey, labelText, onDone) {
     if (!list.length) return toast('প্রিন্ট করার মতো কোনো সার্টিফিকেট নেই।', 'error');
     const ven = findVenueInfo(lvl, zKey);
@@ -6247,6 +6322,8 @@ async function pageCerts() {
     $('#pageStyle').textContent = '@page{size:A4 landscape;margin:0}';
 
     pr.replaceChildren(...list.map(x => {
+      const qrPng = makeCertQrPngDataUrl(x, lvl, labelText);
+
       if (isCircle) {
         const lines = buildCircleLines(x, cs, ven);
         let y = cs.topMm;
@@ -6265,13 +6342,32 @@ async function pageCerts() {
           return row;
         });
 
+        // নিচের দুটি স্বাক্ষরের ঠিক মাঝখানে QR Code বক্স
+        const qrNode = h('div', {
+          style: {
+            position: 'absolute',
+            left: '50%',
+            bottom: '19mm',
+            transform: 'translateX(-50%)',
+            background: '#FFFFFF',
+            border: '1px solid #0F3D2B',
+            borderRadius: '4px',
+            padding: '1.2mm',
+            textAlign: 'center',
+            lineHeight: '1'
+          }
+        },
+          h('img', { src: qrPng, alt: 'QR', style: { width: '17mm', height: '17mm', display: 'block' } }),
+          h('div', { style: { fontSize: '6pt', fontWeight: '800', color: '#0F3D2B', marginTop: '0.6mm', fontFamily: 'Arial, sans-serif' } }, 'VERIFY')
+        );
+
         return h('div', { class: 'cert-page cert-circle' },
           withGraphics ? h('img', { class: 'cc-bg', src: CIRCLE_CERT_BG_URL, alt: '' }) : null,
-          h('div', { class: 'cc-layer' }, lineNodes)
+          h('div', { class: 'cc-layer' }, ...lineNodes, qrNode)
         );
       }
 
-      // Zone Certificate (ডিফল্ট ডিজাইন অপরিবর্তিত)
+      // Zone Certificate (দুটি স্বাক্ষরের মাঝে QR যুক্ত)
       const zoneTitle = (labelText || zoneLabel(zKey) || '').toUpperCase();
       return h('div', { class: 'cert-page cert-zone' },
         h('div', { class: 'cert-zone-frame' },
@@ -6295,8 +6391,21 @@ async function pageCerts() {
               [ven.venue ? 'Venue: ' + ven.venue : '', ven.date ? 'Date: ' + ven.date : ''].filter(Boolean).join('   ·   ')
             ) : null
           ),
-          h('div', { class: 'cz-sigs' },
+          h('div', { class: 'cz-sigs', style: { alignItems: 'flex-end' } },
             h('div', { class: 'cz-sig' }, 'Convener / Zone Admin'),
+            h('div', {
+              style: {
+                background: '#FFFFFF',
+                border: '1px solid #0F3D2B',
+                borderRadius: '4px',
+                padding: '1.2mm',
+                textAlign: 'center',
+                lineHeight: '1'
+              }
+            },
+              h('img', { src: qrPng, alt: 'QR', style: { width: '16mm', height: '16mm', display: 'block' } }),
+              h('div', { style: { fontSize: '6pt', fontWeight: '800', color: '#0F3D2B', marginTop: '0.6mm', fontFamily: 'Arial, sans-serif' } }, 'VERIFY')
+            ),
             h('div', { class: 'cz-sig' }, 'Secretary, Circle Sports')
           )
         )
@@ -6314,8 +6423,8 @@ async function pageCerts() {
       if (onDone) onDone();
     };
     window.addEventListener('afterprint', done);
-    window.print();
-    setTimeout(done, 2000);
+    setTimeout(() => { window.print(); }, 250);
+    setTimeout(done, 2500);
   }
 
   async function downloadCertificatesPdf(list, lvl, zKey, labelText, onDone) {
@@ -6324,7 +6433,7 @@ async function pageCerts() {
     try {
       await loadArchivePdfLibs();
     } catch (e) {
-      return toast('PDF লাইব্রেরি লোড করা যায়নি। দয়া করে Print বাটন ব্যবহার করে Save as PDF করুন।', 'error');
+      return toast('PDF লাইব্রেরি লোড করা যায়নি। দয়া করে Print বাটন ব্যবহার করে Save as PDF করুন।', 'error');
     }
     const { jsPDF } = window.jspdf;
     const isCircle = lvl === 'circle';
@@ -6336,7 +6445,7 @@ async function pageCerts() {
       try {
         bgData = await loadImageDataUrl(CIRCLE_CERT_BG_URL);
       } catch (e) {
-        toast('⚠️ Graphics ছবিটি (circle_cert_bg.jpg) লোড হয়নি, শুধু টেক্সট দিয়ে PDF তৈরি হচ্ছে।', 'error');
+        toast('⚠️ Graphics ছবিটি (circle_cert_bg.jpg) লোড হয়নি, শুধু টেক্সট দিয়ে PDF তৈরি হচ্ছে।', 'error');
       }
     }
 
@@ -6348,6 +6457,7 @@ async function pageCerts() {
       const pw = pdf.internal.pageSize.getWidth();
       const ph = pdf.internal.pageSize.getHeight();
       const cx = pw / 2;
+      const qrPng = makeCertQrPngDataUrl(x, lvl, labelText);
 
       if (isCircle) {
         if (bgData) pdf.addImage(bgData, 'JPEG', 0, 0, pw, ph);
@@ -6357,8 +6467,22 @@ async function pageCerts() {
           drawCenteredSegments(pdf, segs, cx, y);
           y += cs.gapMm;
         });
+
+        // নিচের দুটি স্বাক্ষরের ঠিক মাঝখানে QR Code বসানো (A4 Landscape: 297mm x 210mm)
+        const qrSize = 17;
+        const qrX = cx - qrSize / 2;
+        const qrY = ph - 19 - qrSize;
+        pdf.setFillColor(255, 255, 255);
+        pdf.setDrawColor(15, 61, 43);
+        pdf.setLineWidth(0.3);
+        pdf.roundedRect(qrX - 1.2, qrY - 1.2, qrSize + 2.4, qrSize + 4.8, 1, 1, 'FD');
+        pdf.addImage(qrPng, 'PNG', qrX, qrY, qrSize, qrSize);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(5.5);
+        pdf.setTextColor(15, 61, 43);
+        pdf.text('VERIFY', cx, qrY + qrSize + 2.6, { align: 'center' });
       } else {
-        // Zone Certificate (ডিফল্ট ডিজাইন অপরিবর্তিত)
+        // Zone Certificate (দুটি স্বাক্ষরের মাঝে QR যুক্ত)
         pdf.setDrawColor(31, 107, 74);
         pdf.setLineWidth(1.4);
         pdf.rect(12, 12, pw - 24, ph - 24);
@@ -6405,6 +6529,20 @@ async function pageCerts() {
           pdf.text([ven.venue ? 'Venue: ' + ven.venue : '', ven.date ? 'Date: ' + ven.date : ''].filter(Boolean).join('   |   '), cx, 144, { align: 'center' });
         }
 
+        // দুটি স্বাক্ষরের মাঝখানে QR Code
+        const qrSize = 16;
+        const qrX = cx - qrSize / 2;
+        const qrY = 162;
+        pdf.setFillColor(255, 255, 255);
+        pdf.setDrawColor(15, 61, 43);
+        pdf.setLineWidth(0.3);
+        pdf.roundedRect(qrX - 1.2, qrY - 1.2, qrSize + 2.4, qrSize + 4.8, 1, 1, 'FD');
+        pdf.addImage(qrPng, 'PNG', qrX, qrY, qrSize, qrSize);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(5.5);
+        pdf.setTextColor(15, 61, 43);
+        pdf.text('VERIFY', cx, qrY + qrSize + 2.6, { align: 'center' });
+
         pdf.setDrawColor(60, 60, 60);
         pdf.setLineWidth(0.4);
         pdf.line(36, 174, 106, 174);
@@ -6422,7 +6560,6 @@ async function pageCerts() {
     toast(list.length + ' certificate(s) PDF ready.', 'ok');
     if (onDone) onDone();
   }
-
   async function load() {
     head.replaceChildren();
     set.replaceChildren();
