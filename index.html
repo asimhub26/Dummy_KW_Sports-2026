@@ -3168,46 +3168,70 @@ async function pageCwsnCertificate() {
       '<g fill="#0F3D2B">' + rects + '</g></svg>';
   }
 
-  function printCertificates() {
+ function printCertificates() {
     const chosen = getFiltered().filter(c => c.selected);
     if (!chosen.length) return toast('কমপক্ষে ১টি সার্টিফিকেট সিলেক্ট করুন।', 'error');
 
+    const ST = typeof CIRCLE_CERT_STYLE !== 'undefined' ? CIRCLE_CERT_STYLE : {
+      topMm: 95, lineGapMm: 12, textSize: 15, nameSize: 22, schoolSize: 16,
+      groupSize: 15, eventSize: 17, positionSize: 17,
+      textColor: '#1E293B', nameColor: '#C62828', schoolColor: '#1B5E20',
+      positionColor: '#D97706', groupColor: '#6A1B9A', eventColor: '#1565C0'
+    };
+
     const pagesHtml = chosen.map(c => {
       const qrPayload = [
-        'KHANAKUL WEST CIRCLE SPORTS 2026',
+        'KHANAKUL WEST CIRCLE SPORTS 2026 (CWSN)',
         'Name: ' + (c.name || ''),
-        'Chest: ' + (c.chestNo || ''),
+        'School: ' + (c.schoolName || ''),
         'BSP ID: ' + (c.bspId || 'N/A'),
         'Group: ' + (c.group || '') + ' (' + (c.gender || '') + ')',
         'Event: ' + (c.event || ''),
-        'Result: ' + (c.certType === 'MERIT' ? (c.position + ' Position') : 'Participation'),
-        'School: ' + (c.schoolName || '')
-      ].join(' | ');
+        'Result: ' + (c.certType === 'MERIT' ? (c.position + ' Position') : 'Participation')
+      ].join('\n');
 
-      const qrSvg = (typeof makeQrSvgDataUrl === 'function' && makeQrSvgDataUrl(qrPayload))
-        ? '<img src="' + makeQrSvgDataUrl(qrPayload) + '" alt="QR">'
-        : buildInlineQrSvg(qrPayload);
+      let qrImgSrc = '';
+      if (typeof window.QRious === 'function') {
+        const qr = new window.QRious({
+          value: qrPayload,
+          size: 320,
+          level: 'M',
+          foreground: '#0F3D2B',
+          background: '#FFFFFF'
+        });
+        qrImgSrc = qr.toDataURL('image/png');
+      } else {
+        qrImgSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=320x320&color=0F3D2B&bgcolor=FFFFFF&margin=4&data=' + encodeURIComponent(qrPayload);
+      }
+
+      const resultPart = c.certType === 'MERIT'
+        ? '<span style="font-size:' + ST.textSize + 'pt;color:' + ST.textColor + ';">has secured  </span>' +
+          '<strong style="font-size:' + ST.positionSize + 'pt;color:' + ST.positionColor + ';">' + (c.position || '') + '</strong>' +
+          '<span style="font-size:' + ST.textSize + 'pt;color:' + ST.textColor + ';">  position in  </span>'
+        : '<span style="font-size:' + ST.textSize + 'pt;color:' + ST.textColor + ';">has participated in CWSN Sports — </span>';
 
       return (
         '<div class="cert-page">' +
-          '<div class="cert-border">' +
-            '<div class="cert-inner">' +
-              '<div class="cert-top">ANNUAL INTER-SCHOOL SPORTS MEET — 2026</div>' +
-              '<div class="cert-sub">CWSN (CHILDREN WITH SPECIAL NEEDS) SPORTS</div>' +
-              '<div class="cert-badge">' + (c.certType === 'MERIT' ? 'CERTIFICATE OF MERIT' : 'CERTIFICATE OF PARTICIPATION') + '</div>' +
-              '<p class="cert-body">' +
-                'This is to certify that <strong>' + c.name + '</strong>, Son/Daughter of ' +
-                '<strong>' + (c.guardian || '____________________') + '</strong>, studying in ' +
-                '<strong>' + c.cls + '</strong> of <strong>' + (c.schoolName || '____________________') + '</strong> ' +
-                '(BSP ID: <strong>' + (c.bspId || 'N/A') + '</strong>), participated in ' +
-                '<strong>' + c.group + ' (' + c.gender + ')</strong> — <strong>' + c.event + '</strong> ' +
-                (c.certType === 'MERIT' ? 'and secured <strong>' + c.position + ' Position</strong>.' : 'with commendable spirit and enthusiasm.') +
-              '</p>' +
-              '<div class="cert-signs">' +
-                '<div>_______________________<br><span>Convenor / Secretary</span></div>' +
-                '<div class="cert-qr-box">' + qrSvg + '<div>Verify</div></div>' +
-                '<div>_______________________<br><span>President / Circle Officer</span></div>' +
-              '</div>' +
+          (typeof CIRCLE_CERT_BG_URL !== 'undefined' ? '<img class="cc-bg" src="' + CIRCLE_CERT_BG_URL + '" alt="">' : '') +
+          '<div class="cc-layer">' +
+            '<div class="cc-line" style="top:' + ST.topMm + 'mm;">' +
+              '<span style="font-size:' + ST.textSize + 'pt;color:' + ST.textColor + ';font-style:italic;">This is to certify that  </span>' +
+              '<strong style="font-size:' + ST.nameSize + 'pt;color:' + ST.nameColor + ';">' + (c.name || '') + '</strong>' +
+            '</div>' +
+            '<div class="cc-line" style="top:' + (ST.topMm + ST.lineGapMm) + 'mm;">' +
+              '<span style="font-size:' + ST.textSize + 'pt;color:' + ST.textColor + ';">of  </span>' +
+              '<strong style="font-size:' + ST.schoolSize + 'pt;color:' + ST.schoolColor + ';">' + (c.schoolName || '') + '</strong>' +
+              '<span style="font-size:' + (ST.textSize - 1) + 'pt;color:' + ST.textColor + ';">  (Class: ' + (c.cls || '') + ', CWSN)</span>' +
+            '</div>' +
+            '<div class="cc-line" style="top:' + (ST.topMm + ST.lineGapMm * 2) + 'mm;">' +
+              resultPart +
+              '<strong style="font-size:' + ST.groupSize + 'pt;color:' + ST.groupColor + ';">Group ' + (c.group || '') + ' ' + (c.gender || '') + '</strong>' +
+              '<span style="font-size:' + ST.textSize + 'pt;color:' + ST.textColor + ';">  —  </span>' +
+              '<strong style="font-size:' + ST.eventSize + 'pt;color:' + ST.eventColor + ';">' + (c.event || '') + '</strong>' +
+            '</div>' +
+            '<div class="cc-qr-box">' +
+              '<img src="' + qrImgSrc + '" alt="QR">' +
+              '<div>SCAN TO VERIFY</div>' +
             '</div>' +
           '</div>' +
         '</div>'
@@ -3215,28 +3239,24 @@ async function pageCwsnCertificate() {
     }).join('');
 
     const cssText =
-      '@page { size: A4 landscape; margin: 10mm; }' +
-      'body { margin: 0; font-family: Georgia, "Times New Roman", serif; background: #fff; color: #111827; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
-      '.cert-page { page-break-after: always; height: 185mm; display: flex; align-items: center; justify-content: center; }' +
+      '@page { size: A4 landscape; margin: 0; }' +
+      '* { box-sizing: border-box; }' +
+      'body { margin: 0; font-family: Georgia, "Times New Roman", serif; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
+      '.cert-page { position: relative; width: 297mm; height: 210mm; page-break-after: always; overflow: hidden; background: #fff; }' +
       '.cert-page:last-child { page-break-after: auto; }' +
-      '.cert-border { width: 100%; height: 100%; border: 6px double #0F3D2B; padding: 10px; box-sizing: border-box; }' +
-      '.cert-inner { width: 100%; height: 100%; border: 2px solid #D97706; padding: 26px 40px; box-sizing: border-box; text-align: center; display: flex; flex-direction: column; justify-content: space-between; background: radial-gradient(circle, #FFFBEB 0%, #FFFFFF 75%); }' +
-      '.cert-top { font-size: 24px; font-weight: bold; color: #0F3D2B; letter-spacing: 1px; }' +
-      '.cert-sub { font-size: 15px; font-weight: bold; color: #B45309; margin-top: 4px; }' +
-      '.cert-badge { display: inline-block; margin: 10px auto; padding: 8px 26px; background: #0F3D2B; color: #FEF08A; font-size: 18px; font-weight: bold; border-radius: 999px; letter-spacing: 1.5px; }' +
-      '.cert-body { font-size: 18px; line-height: 1.85; max-width: 820px; margin: 0 auto; }' +
-      '.cert-signs { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 40px 8px; font-size: 14px; font-weight: bold; }' +
-      '.cert-signs span { font-weight: normal; font-size: 13px; color: #4B5563; }' +
-      '.cert-qr-box { display: flex; flex-direction: column; align-items: center; background: #fff; border: 1.5px solid #0F3D2B; border-radius: 6px; padding: 4px 6px; }' +
-      '.cert-qr-box img, .cert-qr-box svg { width: 64px; height: 64px; display: block; image-rendering: pixelated; }' +
-      '.cert-qr-box div { font-family: Arial, sans-serif; font-size: 8.5px; font-weight: 800; color: #0F3D2B; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.4px; }';
+      '.cc-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; z-index: 1; }' +
+      '.cc-layer { position: relative; z-index: 2; width: 100%; height: 100%; text-align: center; }' +
+      '.cc-line { position: absolute; left: 16mm; right: 16mm; line-height: 1.35; }' +
+      '.cc-qr-box { position: absolute; left: 50%; bottom: 16mm; transform: translateX(-50%); background: #fff; border: 1.2px solid #0F3D2B; border-radius: 4px; padding: 1.5mm; text-align: center; line-height: 1; }' +
+      '.cc-qr-box img { width: 23mm; height: 23mm; display: block; }' +
+      '.cc-qr-box div { font-family: Arial, sans-serif; font-size: 6.5pt; font-weight: 800; color: #0F3D2B; margin-top: 0.8mm; }';
 
     const w = window.open('', '_blank');
     w.document.open();
     w.document.write('<!doctype html><html><head><title>CWSN Certificates 2026</title><style>' + cssText + '</style></head><body>' + pagesHtml + '</body></html>');
     w.document.close();
     w.focus();
-    setTimeout(function () { w.print(); }, 450);
+    setTimeout(function () { w.print(); }, 600);
   }
 
   const bar = h('div', { class: 'toolbar' },
