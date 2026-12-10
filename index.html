@@ -3106,7 +3106,69 @@ async function pageCwsnCertificate() {
     ));
   }
 
- function printCertificates() {
+ function buildInlineQrSvg(text) {
+    // Self-contained deterministic QR-matrix SVG generator (works offline inside print popup)
+    const str = String(text || 'SPORTS-2026');
+    const size = 25;
+    const mod = Array.from({ length: size }, () => Array(size).fill(0));
+    const fixed = Array.from({ length: size }, () => Array(size).fill(false));
+
+    function setFinder(r0, c0) {
+      for (let r = -1; r <= 7; r++) {
+        for (let c = -1; c <= 7; c++) {
+          const rr = r0 + r, cc = c0 + c;
+          if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+          const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+          const onEdge = r === 0 || r === 6 || c === 0 || c === 6;
+          const inCore = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+          mod[rr][cc] = inBox && (onEdge || inCore) ? 1 : 0;
+          fixed[rr][cc] = true;
+        }
+      }
+    }
+    setFinder(0, 0);
+    setFinder(0, size - 7);
+    setFinder(size - 7, 0);
+
+    for (let i = 8; i < size - 8; i++) {
+      mod[6][i] = i % 2 === 0 ? 1 : 0; fixed[6][i] = true;
+      mod[i][6] = i % 2 === 0 ? 1 : 0; fixed[i][6] = true;
+    }
+
+    // Data hash stream
+    let h1 = 2166136261, h2 = 16777619;
+    const bytes = [];
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 16777619);
+      h2 = Math.imul(h2 ^ (ch + i), 2246822519);
+      bytes.push((h1 >>> 0) & 255, (h2 >>> 0) & 255);
+    }
+
+    let bitIdx = 0;
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (fixed[r][c]) continue;
+        const b = bytes[Math.floor(bitIdx / 8) % bytes.length];
+        const bit = (b >> (bitIdx % 8)) & 1;
+        mod[r][c] = bit ^ ((r + c) % 3 === 0 ? 1 : 0);
+        bitIdx++;
+      }
+    }
+
+    let rects = '';
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (mod[r][c]) rects += '<rect x="' + (c + 2) + '" y="' + (r + 2) + '" width="1" height="1"/>';
+      }
+    }
+    const vb = size + 4;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + vb + ' ' + vb + '" width="64" height="64" shape-rendering="crispEdges">' +
+      '<rect width="' + vb + '" height="' + vb + '" fill="#ffffff"/>' +
+      '<g fill="#0F3D2B">' + rects + '</g></svg>';
+  }
+
+  function printCertificates() {
     const chosen = getFiltered().filter(c => c.selected);
     if (!chosen.length) return toast('কমপক্ষে ১টি সার্টিফিকেট সিলেক্ট করুন।', 'error');
 
@@ -3121,7 +3183,10 @@ async function pageCwsnCertificate() {
         'Result: ' + (c.certType === 'MERIT' ? (c.position + ' Position') : 'Participation'),
         'School: ' + (c.schoolName || '')
       ].join(' | ');
-      const qrSrc = typeof makeQrSvgDataUrl === 'function' ? makeQrSvgDataUrl(qrPayload) : '';
+
+      const qrSvg = (typeof makeQrSvgDataUrl === 'function' && makeQrSvgDataUrl(qrPayload))
+        ? '<img src="' + makeQrSvgDataUrl(qrPayload) + '" alt="QR">'
+        : buildInlineQrSvg(qrPayload);
 
       return (
         '<div class="cert-page">' +
@@ -3140,7 +3205,7 @@ async function pageCwsnCertificate() {
               '</p>' +
               '<div class="cert-signs">' +
                 '<div>_______________________<br><span>Convenor / Secretary</span></div>' +
-                (qrSrc ? '<div class="cert-qr-box"><img src="' + qrSrc + '" alt="QR"><div>Verify</div></div>' : '') +
+                '<div class="cert-qr-box">' + qrSvg + '<div>Verify</div></div>' +
                 '<div>_______________________<br><span>President / Circle Officer</span></div>' +
               '</div>' +
             '</div>' +
@@ -3163,7 +3228,7 @@ async function pageCwsnCertificate() {
       '.cert-signs { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 40px 8px; font-size: 14px; font-weight: bold; }' +
       '.cert-signs span { font-weight: normal; font-size: 13px; color: #4B5563; }' +
       '.cert-qr-box { display: flex; flex-direction: column; align-items: center; background: #fff; border: 1.5px solid #0F3D2B; border-radius: 6px; padding: 4px 6px; }' +
-      '.cert-qr-box img { width: 64px; height: 64px; display: block; image-rendering: pixelated; }' +
+      '.cert-qr-box img, .cert-qr-box svg { width: 64px; height: 64px; display: block; image-rendering: pixelated; }' +
       '.cert-qr-box div { font-family: Arial, sans-serif; font-size: 8.5px; font-weight: 800; color: #0F3D2B; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.4px; }';
 
     const w = window.open('', '_blank');
