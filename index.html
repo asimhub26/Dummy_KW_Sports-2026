@@ -6236,7 +6236,7 @@ async function pageCerts() {
     return lines;
   }
 
-  function makeCertQrPngDataUrl(x, lvl, labelText) {
+ function makeCertQrPngDataUrl(x, lvl, labelText) {
     const payload = [
       'KHANAKUL WEST CIRCLE SPORTS 2026',
       'Level: ' + (lvl === 'circle' ? 'CIRCLE' : String(labelText || x.zoneLabel || '').toUpperCase()),
@@ -6245,70 +6245,21 @@ async function pageCerts() {
       'Group: ' + (x.group || '') + ' ' + (x.gender || ''),
       'Event: ' + (x.event || ''),
       'Position: ' + (x.position || '')
-    ].join(' | ');
+    ].join('\n');
 
-    const size = 25;
-    const mod = Array.from({ length: size }, () => Array(size).fill(0));
-    const fixed = Array.from({ length: size }, () => Array(size).fill(false));
-
-    function setFinder(r0, c0) {
-      for (let r = -1; r <= 7; r++) {
-        for (let c = -1; c <= 7; c++) {
-          const rr = r0 + r, cc = c0 + c;
-          if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
-          const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
-          const onEdge = r === 0 || r === 6 || c === 0 || c === 6;
-          const inCore = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-          mod[rr][cc] = inBox && (onEdge || inCore) ? 1 : 0;
-          fixed[rr][cc] = true;
-        }
-      }
+    // আসল স্ক্যানযোগ্য QR Code তৈরি (QRious লাইব্রেরি দিয়ে)
+    if (typeof window.QRious === 'function') {
+      const qr = new window.QRious({
+        value: payload,
+        size: 320,
+        level: 'M',
+        foreground: '#0F3D2B',
+        background: '#FFFFFF'
+      });
+      return qr.toDataURL('image/png');
     }
-    setFinder(0, 0);
-    setFinder(0, size - 7);
-    setFinder(size - 7, 0);
-
-    for (let i = 8; i < size - 8; i++) {
-      mod[6][i] = i % 2 === 0 ? 1 : 0; fixed[6][i] = true;
-      mod[i][6] = i % 2 === 0 ? 1 : 0; fixed[i][6] = true;
-    }
-
-    let h1 = 2166136261, h2 = 16777619;
-    const bytes = [];
-    for (let i = 0; i < payload.length; i++) {
-      const ch = payload.charCodeAt(i);
-      h1 = Math.imul(h1 ^ ch, 16777619);
-      h2 = Math.imul(h2 ^ (ch + i), 2246822519);
-      bytes.push((h1 >>> 0) & 255, (h2 >>> 0) & 255);
-    }
-
-    let bitIdx = 0;
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        if (fixed[r][c]) continue;
-        const b = bytes[Math.floor(bitIdx / 8) % bytes.length];
-        const bit = (b >> (bitIdx % 8)) & 1;
-        mod[r][c] = bit ^ ((r + c) % 3 === 0 ? 1 : 0);
-        bitIdx++;
-      }
-    }
-
-    const scale = 6;
-    const pad = 2;
-    const dim = (size + pad * 2) * scale;
-    const cv = document.createElement('canvas');
-    cv.width = dim;
-    cv.height = dim;
-    const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, dim, dim);
-    ctx.fillStyle = '#0F3D2B';
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        if (mod[r][c]) ctx.fillRect((c + pad) * scale, (r + pad) * scale, scale, scale);
-      }
-    }
-    return cv.toDataURL('image/png');
+    // ফলব্যাক যদি কোনো কারণে লাইব্রেরি লোড না হয়
+    return 'https://api.qrserver.com/v1/create-qr-code/?size=320x320&color=0F3D2B&bgcolor=FFFFFF&margin=4&data=' + encodeURIComponent(payload);
   }
 
   function printCertificates(list, lvl, zKey, labelText, onDone) {
@@ -6318,7 +6269,6 @@ async function pageCerts() {
     const isCircle = lvl === 'circle';
     const cs = isCircle ? liveCircleSettings() : null;
 
-    // Zone এবং Circle দুটোই A4 Landscape
     $('#pageStyle').textContent = '@page{size:A4 landscape;margin:0}';
 
     pr.replaceChildren(...list.map(x => {
@@ -6342,23 +6292,23 @@ async function pageCerts() {
           return row;
         });
 
-        // নিচের দুটি স্বাক্ষরের ঠিক মাঝখানে QR Code বক্স
+        // নিচের দুটি স্বাক্ষরের ঠিক মাঝখানে বড় স্ক্যানযোগ্য QR Code (23mm)
         const qrNode = h('div', {
           style: {
             position: 'absolute',
             left: '50%',
-            bottom: '19mm',
+            bottom: '16mm',
             transform: 'translateX(-50%)',
             background: '#FFFFFF',
-            border: '1px solid #0F3D2B',
+            border: '1.2px solid #0F3D2B',
             borderRadius: '4px',
-            padding: '1.2mm',
+            padding: '1.5mm',
             textAlign: 'center',
             lineHeight: '1'
           }
         },
-          h('img', { src: qrPng, alt: 'QR', style: { width: '17mm', height: '17mm', display: 'block' } }),
-          h('div', { style: { fontSize: '6pt', fontWeight: '800', color: '#0F3D2B', marginTop: '0.6mm', fontFamily: 'Arial, sans-serif' } }, 'VERIFY')
+          h('img', { src: qrPng, alt: 'QR', style: { width: '23mm', height: '23mm', display: 'block' } }),
+          h('div', { style: { fontSize: '6.5pt', fontWeight: '800', color: '#0F3D2B', marginTop: '0.8mm', fontFamily: 'Arial, sans-serif' } }, 'SCAN TO VERIFY')
         );
 
         return h('div', { class: 'cert-page cert-circle' },
@@ -6367,7 +6317,7 @@ async function pageCerts() {
         );
       }
 
-      // Zone Certificate (দুটি স্বাক্ষরের মাঝে QR যুক্ত)
+      // Zone Certificate (বড় QR কোডসহ)
       const zoneTitle = (labelText || zoneLabel(zKey) || '').toUpperCase();
       return h('div', { class: 'cert-page cert-zone' },
         h('div', { class: 'cert-zone-frame' },
@@ -6396,15 +6346,15 @@ async function pageCerts() {
             h('div', {
               style: {
                 background: '#FFFFFF',
-                border: '1px solid #0F3D2B',
+                border: '1.2px solid #0F3D2B',
                 borderRadius: '4px',
-                padding: '1.2mm',
+                padding: '1.5mm',
                 textAlign: 'center',
                 lineHeight: '1'
               }
             },
-              h('img', { src: qrPng, alt: 'QR', style: { width: '16mm', height: '16mm', display: 'block' } }),
-              h('div', { style: { fontSize: '6pt', fontWeight: '800', color: '#0F3D2B', marginTop: '0.6mm', fontFamily: 'Arial, sans-serif' } }, 'VERIFY')
+              h('img', { src: qrPng, alt: 'QR', style: { width: '22mm', height: '22mm', display: 'block' } }),
+              h('div', { style: { fontSize: '6.5pt', fontWeight: '800', color: '#0F3D2B', marginTop: '0.8mm', fontFamily: 'Arial, sans-serif' } }, 'SCAN TO VERIFY')
             ),
             h('div', { class: 'cz-sig' }, 'Secretary, Circle Sports')
           )
@@ -6423,7 +6373,7 @@ async function pageCerts() {
       if (onDone) onDone();
     };
     window.addEventListener('afterprint', done);
-    setTimeout(() => { window.print(); }, 250);
+    setTimeout(() => { window.print(); }, 350);
     setTimeout(done, 2500);
   }
 
@@ -6449,7 +6399,6 @@ async function pageCerts() {
       }
     }
 
-    // Zone এবং Circle দুটোই A4 Landscape
     const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 
     list.forEach((x, idx) => {
@@ -6468,21 +6417,20 @@ async function pageCerts() {
           y += cs.gapMm;
         });
 
-        // নিচের দুটি স্বাক্ষরের ঠিক মাঝখানে QR Code বসানো (A4 Landscape: 297mm x 210mm)
-        const qrSize = 17;
+        // নিচের দুটি স্বাক্ষরের ঠিক মাঝখানে বড় QR Code (23mm x 23mm)
+        const qrSize = 23;
         const qrX = cx - qrSize / 2;
-        const qrY = ph - 19 - qrSize;
+        const qrY = ph - 16 - qrSize;
         pdf.setFillColor(255, 255, 255);
         pdf.setDrawColor(15, 61, 43);
-        pdf.setLineWidth(0.3);
-        pdf.roundedRect(qrX - 1.2, qrY - 1.2, qrSize + 2.4, qrSize + 4.8, 1, 1, 'FD');
+        pdf.setLineWidth(0.35);
+        pdf.roundedRect(qrX - 1.5, qrY - 1.5, qrSize + 3, qrSize + 5.5, 1, 1, 'FD');
         pdf.addImage(qrPng, 'PNG', qrX, qrY, qrSize, qrSize);
         pdf.setFont('helvetica', 'bold');
-        pdf.setFontSize(5.5);
+        pdf.setFontSize(6);
         pdf.setTextColor(15, 61, 43);
-        pdf.text('VERIFY', cx, qrY + qrSize + 2.6, { align: 'center' });
+        pdf.text('SCAN TO VERIFY', cx, qrY + qrSize + 2.8, { align: 'center' });
       } else {
-        // Zone Certificate (দুটি স্বাক্ষরের মাঝে QR যুক্ত)
         pdf.setDrawColor(31, 107, 74);
         pdf.setLineWidth(1.4);
         pdf.rect(12, 12, pw - 24, ph - 24);
@@ -6529,19 +6477,18 @@ async function pageCerts() {
           pdf.text([ven.venue ? 'Venue: ' + ven.venue : '', ven.date ? 'Date: ' + ven.date : ''].filter(Boolean).join('   |   '), cx, 144, { align: 'center' });
         }
 
-        // দুটি স্বাক্ষরের মাঝখানে QR Code
-        const qrSize = 16;
+        const qrSize = 22;
         const qrX = cx - qrSize / 2;
-        const qrY = 162;
+        const qrY = 156;
         pdf.setFillColor(255, 255, 255);
         pdf.setDrawColor(15, 61, 43);
-        pdf.setLineWidth(0.3);
-        pdf.roundedRect(qrX - 1.2, qrY - 1.2, qrSize + 2.4, qrSize + 4.8, 1, 1, 'FD');
+        pdf.setLineWidth(0.35);
+        pdf.roundedRect(qrX - 1.5, qrY - 1.5, qrSize + 3, qrSize + 5.5, 1, 1, 'FD');
         pdf.addImage(qrPng, 'PNG', qrX, qrY, qrSize, qrSize);
         pdf.setFont('helvetica', 'bold');
-        pdf.setFontSize(5.5);
+        pdf.setFontSize(6);
         pdf.setTextColor(15, 61, 43);
-        pdf.text('VERIFY', cx, qrY + qrSize + 2.6, { align: 'center' });
+        pdf.text('SCAN TO VERIFY', cx, qrY + qrSize + 2.8, { align: 'center' });
 
         pdf.setDrawColor(60, 60, 60);
         pdf.setLineWidth(0.4);
