@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dummy Khanakul West Circle Annual Sports - 2026</title>
+<title>Khanakul West Circle Annual Sports - 2026</title>
 <style>
 :root{--green:#1F6B4A;--dark:#0F3D2B;--gold:#E8A317;--ink:#14201A;--muted:#4B5A52;--bg:#F3F6F2;--card:#fff;--line:#DDE5DF;--red:#B3261E;--soft:#EAF3EE}
 *{box-sizing:border-box}
@@ -365,7 +365,7 @@ const confirmBox = (title, text, ok, cls) => dialog(title, h('div', null, text),
   [{ label: 'Cancel', value: false, cls: 'ghost' }, { label: ok || 'Yes', value: true, cls: cls || '' }]);
 
 // Apnar Apps Script Web App (/exec) URL-ti ekhane bosan (Deploy -> Manage deployments theke copy korun)
-const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyI7VJMHxwTwYQ7G9Zch2zJNKJdfWTjQHXdALD7Qdly6OWrFfR5pZFjjvcY3z_261Dn3Q/exec';
+const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwOaZVM6kRxGBzPc4qotoMGctLJ4LiVCSyUmLISQbpnQKg86P5EwOhUvCfsscDJS8ul/exec';
 
 function handleApiResponse(res, resolve, reject) {
   if (res && res.ok) return resolve(res.data);
@@ -1664,7 +1664,7 @@ async function pageDashboard() {
       kids.push(h('h3', { class: 'sec' }, 'School ranking - ' + z.zoneLabel));
       kids.push(rankTable(z.schoolScores, 'School'));
     }
-    kids.push(h('h3', { class: 'sec' }, 'Whole circle'));
+    
    kids.push(h('h3', { class: 'sec' }, 'Whole circle'));
     const cwsnStats = c.cwsn || { total: 0, boys: 0, girls: 0 };
     kids.push(h('div', { class: 'cards' },
@@ -6246,16 +6246,16 @@ async function pageCerts() {
     lines.push(l1);
 
     // লাইন ২: of [SCHOOL NAME (Zone)]
-    /*lines.push([
+   /* lines.push([
       { text: 'of  ', size: cs.textSize, color: ST.textColor, style: 'normal' },
       { text: (x.schoolName || '') + (x.zoneLabel ? ' (' + x.zoneLabel + ' Zone)' : ''), size: ST.schoolSize, color: ST.schoolColor, style: 'bold' }
-    ]);*/
+    ]);
+*/
    // লাইন ২: of [SCHOOL NAME] (জোনের নাম বাদ দেওয়া হয়েছে)
     lines.push([
       { text: 'of  ', size: cs.textSize, color: ST.textColor, style: 'normal' },
       { text: String(x.schoolName || ''), size: ST.schoolSize, color: ST.schoolColor, style: 'bold' }
     ]);
-
     // লাইন ৩: has secured [1st] position in [Group A BOYS] — [100M RUN]
     lines.push([
       { text: 'has secured  ', size: cs.textSize, color: ST.textColor, style: 'normal' },
