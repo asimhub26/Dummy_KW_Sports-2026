@@ -3095,7 +3095,78 @@ async function pageCwsnResult() {
 }
 
 /* 5. CWSN -> CWSN Certificate (Printable A4 Merit & Participation Certificate) */
-let gfxMode = 'WITH_GFX';
+async function pageCwsnCertificate() {
+  const root = h('div', { class: 'cwsn-wrap' });
+  setMain(root, 'CWSN Certificate');
+
+  const [initData, resData] = await Promise.all([
+    busy(() => call('apiGetCwsnInit')),
+    busy(() => call('apiGetCwsnResults'))
+  ]);
+  if (!initData || !resData) return;
+
+  const students = initData.students || [];
+  const winMap = {};
+  (resData.rows || []).forEach(r => {
+    if (r.declared && r.chestNo) {
+      if (!winMap[r.chestNo]) winMap[r.chestNo] = [];
+      winMap[r.chestNo].push({ event: r.event, position: r.position });
+    }
+  });
+
+  const certList = [];
+  students.forEach(st => {
+    const wins = winMap[st.chestNo] || [];
+    if (wins.length) {
+      wins.forEach(w => {
+        certList.push({ ...st, certType: 'MERIT', event: w.event, position: w.position, selected: true });
+      });
+    } else {
+      const evText = [st.event1, st.event2].filter(Boolean).join(' & ');
+      certList.push({ ...st, certType: 'PARTICIPATION', event: evText, position: 'Participant', selected: false });
+    }
+  });
+
+  let mode = 'ALL';
+  let schoolFilter = '';
+  let gfxMode = 'WITH_GFX';
+  const schools = [...new Set(certList.map(c => c.schoolName).filter(Boolean))];
+  const tbody = h('tbody');
+
+  function getFiltered() {
+    return certList.filter(c => {
+      if (mode === 'MERIT' && c.certType !== 'MERIT') return false;
+      if (mode === 'PARTICIPATION' && c.certType !== 'PARTICIPATION') return false;
+      if (schoolFilter && c.schoolName !== schoolFilter) return false;
+      return true;
+    });
+  }
+
+  function renderTable() {
+    const list = getFiltered();
+    if (!list.length) {
+      tbody.replaceChildren(h('tr', null, h('td', { colspan: 8 }, emptyNote('সার্টিফিকেটের জন্য কোনো রেকর্ড পাওয়া যায়নি।'))));
+      return;
+    }
+    tbody.replaceChildren(...list.map((c, idx) =>
+      h('tr', null,
+        h('td', null, h('input', {
+          type: 'checkbox',
+          checked: c.selected,
+          onchange: e => { c.selected = e.target.checked; }
+        })),
+        h('td', null, idx + 1),
+        h('td', null, h('span', { class: 'chest' }, c.chestNo || '-')),
+        h('td', { style: { textAlign: 'left', fontWeight: '700' } }, c.name),
+        h('td', null, c.group + ' (' + c.gender + ')'),
+        h('td', null, c.event),
+        h('td', { style: { fontWeight: '700', color: c.certType === 'MERIT' ? '#0F3D2B' : '#475569' } },
+          c.certType === 'MERIT' ? '🏆 ' + c.position + ' Place' : 'Participation'
+        ),
+        h('td', { style: { textAlign: 'left' } }, c.schoolName || '-')
+      )
+    ));
+  }
 
   function printCertificates() {
     const chosen = getFiltered().filter(c => c.selected);
