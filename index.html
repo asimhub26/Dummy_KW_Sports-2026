@@ -276,6 +276,53 @@ table.t.create-tbl select.cl-cls { min-width: 135px; width: 135px; height: 36px;
   .upd-field { grid-template-columns: 1fr auto; }
   .upd-field label { grid-column: 1 / -1; }
 }
+ /* Judgement Sheet B Print & Screen Styling */
+.jb-sheet-card {
+  background: #fff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 18px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  overflow-x: auto;
+}
+.jb-title-main { text-align: center; font-weight: 800; font-size: 15px; color: #0f3d2b; margin-bottom: 2px; }
+.jb-title-sub { text-align: center; font-weight: 700; font-size: 13px; color: #1e293b; margin-bottom: 10px; }
+.jb-sec-hdr {
+  background: #e8f5ee; color: #0f3d2b; font-weight: 800; font-size: 12.5px;
+  text-align: center; padding: 5px 8px; border: 1.4px solid #0f3d2b; border-bottom: none;
+}
+table.jb-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; background: #fff; }
+table.jb-tbl th, table.jb-tbl td { border: 1.2px solid #1e293b; padding: 5px 6px; vertical-align: middle; }
+table.jb-tbl th { background: #f1f5f9; font-weight: 800; text-align: center; color: #0f172a; }
+table.jb-tbl td.jb-ch { color: #dc2626; font-weight: 800; text-align: center; font-size: 12px; }
+table.jb-tbl td.jb-c { text-align: center; }
+table.jb-tbl td.jb-l { text-align: left; font-weight: 600; }
+.jb-sig-wrap { display: flex; justify-content: flex-end; margin-top: 22px; margin-bottom: 14px; padding-right: 12px; }
+.jb-sig-box { text-align: center; min-width: 190px; }
+.jb-sig-dots { letter-spacing: 1px; font-weight: 700; color: #334155; }
+.jb-sig-lbl { font-style: italic; font-size: 11px; color: #1e293b; margin-top: 2px; }
+
+@page jbPortrait { size: A4 portrait; margin: 10mm; }
+@page jbLandscape { size: A4 landscape; margin: 8mm; }
+
+@media print {
+  body.printing .jb-page-portrait {
+    page: jbPortrait;
+    page-break-after: always;
+    break-after: page;
+  }
+  body.printing .jb-page-landscape {
+    page: jbLandscape;
+    page-break-after: always;
+    break-after: page;
+  }
+  body.printing .jb-page-portrait:last-child,
+  body.printing .jb-page-landscape:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}
 </style>
 </head>
 <body>
@@ -5370,7 +5417,225 @@ async function pageJudgement(arg) {
   }
   preview();
 }
+async function pageJudgementB(param) {
+  const wide = isWide();
+  const isCircleParam = String(param || '').toUpperCase() === 'CIRCLE';
+  let level = isCircleParam ? 'circle' : 'zone';
+  let zoneKey = !isCircleParam ? (param || (wide ? (S.viewZone || ZONES[0].key) : S.profile.zone)) : '';
+  let fGroup = '', fGender = '', fEvent = '';
 
+  const root = h('div'), bar = h('div', { class: 'toolbar' }), body = h('div');
+  root.append(bar, body);
+  setMain(root, 'Judgement Sheet B');
+
+  const eventOptions = [
+    ['', 'All Events'],
+    ['RUNNING', 'All Running Events'],
+    ['SHUTTLE RACE', 'Shuttle Race'],
+    ['75M RUN', '75m Run'],
+    ['100M RUN', '100m Run'],
+    ['200M RUN', '200m Run'],
+    ['LONG JUMP', 'Long Jump'],
+    ['YOGA', 'Yoga'],
+    ['GYMNASTICS', 'Gymnastics'],
+    ['HIGH JUMP', 'High Jump']
+  ];
+
+  function getHeadersForKind(kind, zoneColHeader) {
+    if (kind === 'RUN') return [zoneColHeader, 'Ch no', 'Name', 'School', 'Position'];
+    if (kind === 'LONG_JUMP') return [zoneColHeader, 'Ch no', 'Name', 'School', '1st chance', '2nd chance', '3rd chance', 'Position'];
+    if (kind === 'GROUP_SCORE') return [zoneColHeader, 'Ch no', 'Name', 'School', '1st Group', '2nd Group', '3rd Group', 'Choice', 'Total', 'Position'];
+    return [zoneColHeader, 'Ch no', 'Name', 'School', '1st Attempt', '2nd Attempt', '3rd Attempt', '4th Attempt', '5th Attempt', '6th Attempt', '7th Attempt', '8th Attempt', '9th Attempt', '10th Attempt', 'Position'];
+  }
+
+  function renderPageDom(pg, d, forPrint) {
+    const isHigh = pg.kind === 'HIGH_JUMP';
+    const headers = getHeadersForKind(pg.kind, d.zoneColHeader);
+    const genders = [
+      { label: 'BOYS', rows: pg.boys },
+      { label: 'GIRLS', rows: pg.girls }
+    ].filter(g => !fGender || fGender === g.label);
+
+    const blocks = genders.map(gObj => {
+      const list = gObj.rows.length ? gObj.rows : [{ zoneLabel: '', chestNo: '', name: '', schoolName: '' }];
+      const tbodyRows = list.map(item => {
+        const extraCells = [];
+        for (let c = 4; c < headers.length; c++) extraCells.push(h('td', { class: 'jb-c' }, ''));
+        return h('tr', null,
+          h('td', { class: 'jb-c' }, item.zoneLabel || ''),
+          h('td', { class: 'jb-ch' }, item.chestNo !== '' ? String(item.chestNo) : ''),
+          h('td', { class: 'jb-l' }, item.name || ''),
+          h('td', { class: 'jb-l' }, item.schoolName || ''),
+          ...extraCells
+        );
+      });
+
+      return h('div', { style: { marginBottom: '12px' } },
+        h('div', { class: 'jb-sec-hdr' }, 'GROUP ' + pg.group + ' — ' + gObj.label + ' — ' + pg.event),
+        h('table', { class: 'jb-tbl', style: isHigh ? { fontSize: '9.5px' } : null },
+          h('thead', null, h('tr', null, ...headers.map(hd => h('th', null, hd)))),
+          h('tbody', null, ...tbodyRows)
+        ),
+        h('div', { class: 'jb-sig-wrap' },
+          h('div', { class: 'jb-sig-box' },
+            h('div', { class: 'jb-sig-dots' }, '..........................................'),
+            h('div', { class: 'jb-sig-lbl' }, 'Signature of instructor')
+          )
+        )
+      );
+    });
+
+    return h('div', {
+      class: forPrint ? (isHigh ? 'jb-page-landscape' : 'jb-page-portrait') : 'jb-sheet-card'
+    },
+      h('div', { class: 'jb-title-main' }, 'KHANAKUL WEST CIRCLE ANNUAL SPORTS - 2026 (' + d.titleLabel.toUpperCase() + ')'),
+      h('div', { class: 'jb-title-sub' }, 'JUDGEMENT SHEET B — GROUP ' + pg.group + ' : ' + pg.event + (isHigh ? '  [A4 Landscape]' : '  [A4 Portrait]')),
+      ...blocks
+    );
+  }
+
+  let currentData = null;
+
+  async function downloadPdf() {
+    if (!currentData || !currentData.pages.length) return toast('ডাউনলোড করার মতো কোনো ডেটা নেই।', 'error');
+    toast('Preparing Judgement Sheet B PDF...');
+    try {
+      await loadArchivePdfLibs();
+    } catch (e) {
+      return toast('PDF লাইব্রেরি লোড করা যায়নি। Print বাটন ব্যবহার করে Save as PDF করুন।', 'error');
+    }
+    const { jsPDF } = window.jspdf;
+    const firstHigh = currentData.pages[0].kind === 'HIGH_JUMP';
+    const pdf = new jsPDF({ orientation: firstHigh ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+
+    currentData.pages.forEach((pg, idx) => {
+      const isHigh = pg.kind === 'HIGH_JUMP';
+      if (idx > 0) pdf.addPage('a4', isHigh ? 'landscape' : 'portrait');
+      const pw = pdf.internal.pageSize.getWidth();
+      const cx = pw / 2;
+
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(12);
+      pdf.setTextColor(15, 61, 43);
+      pdf.text('KHANAKUL WEST CIRCLE ANNUAL SPORTS - 2026 (' + currentData.titleLabel.toUpperCase() + ')', cx, 12, { align: 'center' });
+
+      pdf.setFontSize(10.5);
+      pdf.setTextColor(30, 41, 59);
+      pdf.text('JUDGEMENT SHEET B — GROUP ' + pg.group + ' : ' + pg.event, cx, 18, { align: 'center' });
+
+      let curY = 23;
+      const headers = getHeadersForKind(pg.kind, currentData.zoneColHeader);
+      const genders = [
+        { label: 'BOYS', rows: pg.boys },
+        { label: 'GIRLS', rows: pg.girls }
+      ].filter(g => !fGender || fGender === g.label);
+
+      genders.forEach(gObj => {
+        const list = gObj.rows.length ? gObj.rows : [{ zoneLabel: '', chestNo: '', name: '', schoolName: '' }];
+        const bodyRows = list.map(item => {
+          const row = [item.zoneLabel || '', item.chestNo !== '' ? String(item.chestNo) : '', item.name || '', item.schoolName || ''];
+          for (let c = 4; c < headers.length; c++) row.push('');
+          return row;
+        });
+
+        pdf.setFillColor(232, 245, 238);
+        pdf.setDrawColor(15, 61, 43);
+        pdf.rect(10, curY, pw - 20, 6.5, 'FD');
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(9.5);
+        pdf.setTextColor(15, 61, 43);
+        pdf.text('GROUP ' + pg.group + ' — ' + gObj.label + ' — ' + pg.event, cx, curY + 4.5, { align: 'center' });
+        curY += 6.5;
+
+        const colStyles = isHigh
+          ? { 0: { halign: 'center', cellWidth: 14 }, 1: { halign: 'center', textColor: [220, 38, 38], fontStyle: 'bold', cellWidth: 11 }, 2: { fontStyle: 'bold', cellWidth: 38 }, 3: { cellWidth: 44 }, 14: { cellWidth: 16 } }
+          : (pg.kind === 'RUN'
+            ? { 0: { halign: 'center', cellWidth: 20 }, 1: { halign: 'center', textColor: [220, 38, 38], fontStyle: 'bold', cellWidth: 15 }, 2: { fontStyle: 'bold', cellWidth: 58 }, 3: { cellWidth: 72 }, 4: { cellWidth: 25 } }
+            : (pg.kind === 'LONG_JUMP'
+              ? { 0: { halign: 'center', cellWidth: 18 }, 1: { halign: 'center', textColor: [220, 38, 38], fontStyle: 'bold', cellWidth: 13 }, 2: { fontStyle: 'bold', cellWidth: 44 }, 3: { cellWidth: 53 }, 4: { cellWidth: 16 }, 5: { cellWidth: 16 }, 6: { cellWidth: 16 }, 7: { cellWidth: 14 } }
+              : { 0: { halign: 'center', cellWidth: 16 }, 1: { halign: 'center', textColor: [220, 38, 38], fontStyle: 'bold', cellWidth: 12 }, 2: { fontStyle: 'bold', cellWidth: 38 }, 3: { cellWidth: 46 }, 4: { cellWidth: 13 }, 5: { cellWidth: 13 }, 6: { cellWidth: 13 }, 7: { cellWidth: 13 }, 8: { cellWidth: 13 }, 9: { cellWidth: 13 } }));
+
+        pdf.autoTable({
+          startY: curY,
+          head: [headers],
+          body: bodyRows,
+          theme: 'grid',
+          styles: { fontSize: isHigh ? 7.2 : 8.5, cellPadding: isHigh ? 1.4 : 2, lineColor: [30, 41, 59], lineWidth: 0.25, textColor: [15, 23, 42], valign: 'middle' },
+          headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold', halign: 'center' },
+          columnStyles: colStyles,
+          margin: { left: 10, right: 10 }
+        });
+
+        curY = pdf.lastAutoTable.finalY + 11;
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(9);
+        pdf.setTextColor(30, 41, 59);
+        pdf.text('................................................', pw - 38, curY, { align: 'center' });
+        pdf.setFont('helvetica', 'italic');
+        pdf.text('Signature of instructor', pw - 38, curY + 4, { align: 'center' });
+        curY += 10;
+      });
+    });
+
+    pdf.save('Judgement_Sheet_B_' + currentData.titleLabel.replace(/[^A-Za-z0-9]+/g, '_') + '.pdf');
+    toast('Judgement Sheet B PDF downloaded.', 'ok');
+  }
+
+  function printAll() {
+    if (!currentData || !currentData.pages.length) return toast('প্রিন্ট করার মতো কোনো ডেটা নেই।', 'error');
+    const pr = $('#printRoot');
+    $('#pageStyle').textContent = '';
+    pr.replaceChildren(...currentData.pages.map(pg => renderPageDom(pg, currentData, true)));
+    document.body.classList.add('printing');
+    let finished = false;
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      document.body.classList.remove('printing');
+      pr.replaceChildren();
+      window.removeEventListener('afterprint', done);
+    };
+    window.addEventListener('afterprint', done);
+    setTimeout(() => { window.print(); }, 250);
+    setTimeout(done, 2500);
+  }
+
+  async function downloadExcel() {
+    const res = await busy(() => call('apiExportJudgementSheetBXlsx', { level, zone: zoneKey, group: fGroup, gender: fGender, event: fEvent }));
+    if (res && res.base64) downloadBase64File(res.base64, res.mimeType, res.fileName);
+  }
+
+  async function load() {
+    const d = await busy(() => call('apiGetJudgementSheetB', { level, zone: zoneKey, group: fGroup, gender: fGender, event: fEvent }));
+    if (!d) return;
+    currentData = d;
+    if (!d.pages.length) {
+      body.replaceChildren(emptyNote('এই ফিল্টারে কোনো ইভেন্ট পাওয়া যায়নি।'));
+      return;
+    }
+    body.replaceChildren(...d.pages.map(pg => renderPageDom(pg, d, false)));
+  }
+
+  const controls = [];
+  if (wide) {
+    const scopeOpts = ZONES.map(z => [z.key, z.label]).concat([['CIRCLE', 'Circle Level']]);
+    controls.push(select(scopeOpts, level === 'circle' ? 'CIRCLE' : zoneKey, v => {
+      if (v === 'CIRCLE') { level = 'circle'; zoneKey = ''; }
+      else { level = 'zone'; zoneKey = v; S.viewZone = v; }
+      load();
+    }));
+  }
+  controls.push(select([['', 'All Groups'], ['A', 'Group A'], ['B', 'Group B'], ['C', 'Group C']], fGroup, v => { fGroup = v; load(); }));
+  controls.push(select([['', 'Boys & Girls'], ['BOYS', 'Boys Only'], ['GIRLS', 'Girls Only']], fGender, v => { fGender = v; load(); }));
+  controls.push(select(eventOptions, fEvent, v => { fEvent = v; load(); }));
+  controls.push(h('button', { type: 'button', class: 'btn', onclick: printAll }, '🖨️ Print'));
+  controls.push(h('button', { type: 'button', class: 'btn', style: { background: '#B91C1C', borderColor: '#B91C1C', color: '#fff' }, onclick: downloadPdf }, '📄 Download PDF'));
+  controls.push(h('button', { type: 'button', class: 'btn', style: { background: '#15803D', borderColor: '#15803D', color: '#fff' }, onclick: downloadExcel }, '📊 Download Excel'));
+
+  bar.replaceChildren(...controls);
+  await load();
+}
+ 
 /* ====================== Results, points, Create result ====================== */
 function pageResultView(defaultLevel) {
   return async function (arg) {
