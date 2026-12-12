@@ -4828,11 +4828,10 @@ async function pageCircleList() {
   function draw() {
     const d = circleData;
     if (!d) return;
-    head.replaceChildren(
+   head.replaceChildren(
       h('label', null, 'Zone'),
-      select([['', 'All zones']].concat(ZONES.map(z => [z.key, z.label])), zoneKey, v => { zoneKey = v; draw(); })
+      select([['', 'All zones']].concat(ZONES.map(z => [z.key, z.label])).concat([['CWSN', 'CWSN']]), zoneKey, v => { zoneKey = v; draw(); })
     );
-
     const getStdCode = r => r.studentCode || r.bspId || r.code || r.student_code || '–';
 
     const match = r => (!f.group || r.group === f.group) && (!f.gender || r.gender === f.gender) && (!f.cls || r.cls === f.cls) &&
