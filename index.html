@@ -1208,10 +1208,10 @@ function buildCardHtml(c) {
       '.cn-a4-page:last-child { page-break-after: auto; break-after: auto; }' +
       '.cn-card { position: relative; width: 144.5mm; height: 100.5mm; border: 1.5px dashed #64748B; padding: 2.5mm 4mm; display: flex; flex-direction: column; overflow: hidden; background: #fff; }' +
       '.cn-card.cn-empty { border: 1px dashed #E2E8F0; }' +
-      '.cn-title { font-size: 9.5pt; font-weight: 900; color: #0F3D2B; text-align: center; letter-spacing: 0.5px; line-height: 1.1; margin-bottom: 0.8mm; flex: none; }' +
-      '.cn-header { font-size: 8.5pt; font-weight: 700; color: #111827; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid #CBD5E1; padding-bottom: 1mm; flex: none; }' +
-      '.cn-num { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; font-size: 130pt; font-weight: 900; color: #DC2626 !important; line-height: 0.85; letter-spacing: -4px; margin: 0; padding-left: 16mm; transform: scaleY(1.42); transform-origin: center; }' +
-      '.cn-qr { position: absolute; left: 3.5mm; bottom: 3.5mm; width: 30mm; height: 30mm; border: 1px solid #CBD5E1; padding: 1.5mm; background: #fff; image-rendering: pixelated; z-index: 2; }';
+      '.cn-title { font-size: 9.5pt; font-weight: 900; color: #0F3D2B; text-align: center; letter-spacing: 0.5px; line-height: 1.1; margin-bottom: 0.8mm; flex: none; position: relative; z-index: 3; }' +
+      '.cn-header { font-size: 8.5pt; font-weight: 700; color: #111827; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid #CBD5E1; padding-bottom: 1mm; flex: none; position: relative; z-index: 3; }' +
+      '.cn-num { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; font-size: 138pt; font-weight: 900; color: #DC2626 !important; line-height: 0.72; letter-spacing: -4px; margin: -4mm 0 0 0; padding-left: 16mm; transform: scaleY(1.68); transform-origin: center; }' +
+      '.cn-qr { position: absolute; left: 3.5mm; bottom: 3.5mm; width: 30mm; height: 30mm; border: 1px solid #CBD5E1; padding: 1.5mm; background: #fff; image-rendering: pixelated; z-index: 3; }';
 
     const w = window.open('', '_blank');
     w.document.open();
@@ -1278,9 +1278,9 @@ function buildCardHtml(c) {
     }
    #chestPrintOverlay .cn-num {
       flex: 1; display: flex; align-items: center; justify-content: center;
-      font-size: clamp(85px, 13vw, 135px); font-weight: 900; color: #DC2626;
-      line-height: 0.85; letter-spacing: -4px; padding-left: 48px;
-      transform: scaleY(1.42); transform-origin: center;
+      font-size: clamp(90px, 14vw, 142px); font-weight: 900; color: #DC2626;
+      line-height: 0.72; letter-spacing: -4px; margin-top: -12px; padding-left: 48px;
+      transform: scaleY(1.68); transform-origin: center;
     }
     #chestPrintOverlay .cn-qr {
       position: absolute; left: 7px; bottom: 7px;
