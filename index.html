@@ -8548,11 +8548,6 @@ async function pageUpdate() {
   drawHead();
   renderMode();
 }
-'accounts.edit': pageAccountsEdit,
-  'accounts.view': pageAccountsView,
-  'accounts.members': pageAccountsMembers,
-  'allotment.edit': pageAllotmentEdit,
-  'allotment.view': pageAllotmentView,
 const PAGES = {
   'dashboard': pageDashboard, 'archive': pageArchive, 'list.create': pageCreateList, 'list.zone': pageZoneList,
   'student.code': pageStudentCode,
@@ -8578,7 +8573,12 @@ const PAGES = {
   'result.create.district': pageResultCreate('district'),
   'result.create.state': pageResultCreate('state'),
   'lock.list.school': pageLock('list.school'), 'lock.list.zone': pageLock('list.zone'), 'lock.list.circle': pageLock('list.circle'), 'lock.result.zone': pageLock('result.zone'),
-  'certificates': pageCerts, 'teachers': pageTeachers, 'update': pageUpdate, 'venue': pageVenue, 'admins': pageAdmins, 'subhechha': pageSubhechha, 'sheet.open': pageSheet
+  'certificates': pageCerts, 'teachers': pageTeachers, 'update': pageUpdate, 'venue': pageVenue, 'admins': pageAdmins, 'subhechha': pageSubhechha, 'sheet.open': pageSheet,
+  'accounts.edit': pageAccountsEdit,
+  'accounts.view': pageAccountsView,
+  'accounts.members': pageAccountsMembers,
+  'allotment.edit': pageAllotmentEdit,
+  'allotment.view': pageAllotmentView
 };
 
 // মেনুবার (#side) এবং ৩-লাইন বাটনের (#burger) বাইরে টাচ করলে মেনু বন্ধ করার কোড
