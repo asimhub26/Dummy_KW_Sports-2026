@@ -6454,7 +6454,7 @@ async function pageCerts() {
     $('#pageStyle').textContent = '@page{size:A4 landscape;margin:0}';
 
     pr.replaceChildren(...list.map(x => {
-      const qrPng = makeCertQrPngDataUrl(x, lvl, labelText);
+     const qrPng = buildOfflineQrDataUrl(qrText) || ('https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(qrText));
 
       // মোবাইল, ট্যাব ও ডেস্কটপে QR কোড ১০০% রেন্ডার নিশ্চিত করতে <img> ও CSS background-image উভয়ই দেওয়া হলো
       const makeQrBox = (sizeMm) => h('div', {
