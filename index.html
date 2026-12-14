@@ -6455,42 +6455,88 @@ async function pageCerts() {
     pr.replaceChildren(...list.map(x => {
       const qrPng = makeCertQrPngDataUrl(x, lvl, labelText);
 
+      // মোবাইল, ট্যাব ও ডেস্কটপে QR কোড ১০০% রেন্ডার নিশ্চিত করতে <img> ও CSS background-image উভয়ই দেওয়া হলো
+      const makeQrBox = (sizeMm) => h('div', {
+        style: {
+          background: '#FFFFFF',
+          border: '1.2px solid #0F3D2B',
+          borderRadius: '4px',
+          padding: '1.5mm',
+          textAlign: 'center',
+          lineHeight: '1'
+        }
+      },
+        h('div', {
+          style: {
+            width: sizeMm + 'mm',
+            height: sizeMm + 'mm',
+            margin: '0 auto',
+            backgroundImage: 'url("' + qrPng + '")',
+            backgroundSize: 'contain',
+            backgroundRepeat: 'no-repeat',
+            backgroundPosition: 'center'
+          }
+        },
+          h('img', {
+            src: qrPng,
+            alt: 'QR',
+            style: { width: '100%', height: '100%', display: 'block', objectFit: 'contain' }
+          })
+        ),
+        h('div', {
+          style: {
+            fontSize: '6.5pt',
+            fontWeight: '800',
+            color: '#0F3D2B',
+            marginTop: '0.8mm',
+            fontFamily: 'Arial, sans-serif'
+          }
+        }, 'SCAN TO VERIFY')
+      );
+
       if (isCircle) {
         const lines = buildCircleLines(x, cs, ven);
         let y = cs.topMm;
         const lineNodes = lines.map(segs => {
           const row = h('div', {
-            style: { position: 'absolute', left: '16mm', right: '16mm', top: y + 'mm', lineHeight: '1.35' }
-          }, segs.map(s => h('span', {
             style: {
-              fontSize: s.size + 'pt',
-              color: s.color,
-              fontWeight: s.style === 'bold' ? '700' : '400',
-              fontStyle: s.style === 'italic' ? 'italic' : 'normal'
+              position: 'absolute',
+              left: '16mm',
+              right: '16mm',
+              top: y + 'mm',
+              lineHeight: '1.45',
+              display: 'flex',
+              alignItems: 'baseline',
+              justifyContent: 'center',
+              flexWrap: 'wrap',
+              gap: '0 5px',
+              fontVariantNumeric: 'lining-nums'
             }
-          }, s.text)));
+          }, segs.map(s => {
+            const isData = (s.style === 'bold');
+            return h('span', {
+              style: {
+                fontSize: s.size + 'pt',
+                color: s.color,
+                fontWeight: isData ? '700' : '400',
+                fontStyle: isData ? 'normal' : 'italic',
+                fontVariantNumeric: 'lining-nums'
+              }
+            }, s.text);
+          }));
           y += cs.gapMm;
           return row;
         });
 
-        // নিচের দুটি স্বাক্ষরের ঠিক মাঝখানে বড় স্ক্যানযোগ্য QR Code (23mm)
+        // নিচের দুটি স্বাক্ষরের ঠিক মাঝখানে বড় স্ক্যানযোগ্য QR Code (23mm)
         const qrNode = h('div', {
           style: {
             position: 'absolute',
             left: '50%',
             bottom: '16mm',
-            transform: 'translateX(-50%)',
-            background: '#FFFFFF',
-            border: '1.2px solid #0F3D2B',
-            borderRadius: '4px',
-            padding: '1.5mm',
-            textAlign: 'center',
-            lineHeight: '1'
+            transform: 'translateX(-50%)'
           }
-        },
-          h('img', { src: qrPng, alt: 'QR', style: { width: '23mm', height: '23mm', display: 'block' } }),
-          h('div', { style: { fontSize: '6.5pt', fontWeight: '800', color: '#0F3D2B', marginTop: '0.8mm', fontFamily: 'Arial, sans-serif' } }, 'SCAN TO VERIFY')
-        );
+        }, makeQrBox(23));
 
         return h('div', { class: 'cert-page cert-circle' },
           withGraphics ? h('img', { class: 'cc-bg', src: CIRCLE_CERT_BG_URL, alt: '' }) : null,
@@ -6498,7 +6544,7 @@ async function pageCerts() {
         );
       }
 
-      // Zone Certificate (বড় QR কোডসহ)
+      // Zone Certificate (বড় QR কোডসহ)
       const zoneTitle = (labelText || zoneLabel(zKey) || '').toUpperCase();
       return h('div', { class: 'cert-page cert-zone' },
         h('div', { class: 'cert-zone-frame' },
@@ -6524,19 +6570,7 @@ async function pageCerts() {
           ),
           h('div', { class: 'cz-sigs', style: { alignItems: 'flex-end' } },
             h('div', { class: 'cz-sig' }, 'Convener / Zone Admin'),
-            h('div', {
-              style: {
-                background: '#FFFFFF',
-                border: '1.2px solid #0F3D2B',
-                borderRadius: '4px',
-                padding: '1.5mm',
-                textAlign: 'center',
-                lineHeight: '1'
-              }
-            },
-              h('img', { src: qrPng, alt: 'QR', style: { width: '22mm', height: '22mm', display: 'block' } }),
-              h('div', { style: { fontSize: '6.5pt', fontWeight: '800', color: '#0F3D2B', marginTop: '0.8mm', fontFamily: 'Arial, sans-serif' } }, 'SCAN TO VERIFY')
-            ),
+            makeQrBox(22),
             h('div', { class: 'cz-sig' }, 'Secretary, Circle Sports')
           )
         )
